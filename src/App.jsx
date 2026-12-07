@@ -7,6 +7,7 @@ import { Billing } from "./pages/sales/Billing.jsx";
 import { AccountantBilling } from "./pages/accountant/AccountantBilling.jsx";
 import { SuperAdminDashboard } from "./pages/superadmin/SuperAdminDashboard.jsx";
 import { Users } from "./pages/superadmin/Users.jsx";
+import { Company } from "./pages/superadmin/Company.jsx";
 import { AllBills } from "./pages/superadmin/AllBills.jsx";
 import { AllClients } from "./pages/superadmin/AllClients.jsx";
 import { SalesRenewals } from "./pages/sales/SalesRenewals.jsx";
@@ -147,6 +148,14 @@ function App() {
         element={
           <ProtectedRoute allowedRoles={["superadmin"]}>
             <Users />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/company"
+        element={
+          <ProtectedRoute allowedRoles={["superadmin"]}>
+            <Company />
           </ProtectedRoute>
         }
       />

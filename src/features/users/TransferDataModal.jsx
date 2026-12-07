@@ -133,7 +133,7 @@ export const TransferDataModal = ({ isOpen, onClose, fromUser, onSuccess }) => {
     onSuccess: (data) => {
       toast.success(
         data?.mode === "single"
-          ? "Client data transferred successfully!"
+          ? "Party data transferred successfully!"
           : "Data transferred successfully!",
       );
       if (onSuccess) onSuccess();
@@ -210,7 +210,7 @@ export const TransferDataModal = ({ isOpen, onClose, fromUser, onSuccess }) => {
             : "text-gray-600 hover:text-gray-900"
         }`}
       >
-        Single Client
+        Single Party
       </button>
     </div>
   );
@@ -238,7 +238,7 @@ export const TransferDataModal = ({ isOpen, onClose, fromUser, onSuccess }) => {
                   <UsersIcon className="w-4 h-4 text-indigo-600" />
                 </div>
                 <span className="text-xs font-medium text-indigo-700">
-                  Total Clients
+                  Total Parties
                 </span>
               </div>
               <p className="text-2xl font-bold text-indigo-900">
@@ -280,7 +280,7 @@ export const TransferDataModal = ({ isOpen, onClose, fromUser, onSuccess }) => {
   const renderClientPicker = () => (
     <div className="mb-6">
       <label className="block text-sm font-medium text-gray-700 mb-2">
-        Select Client <span className="text-red-500">*</span>
+        Select Party <span className="text-red-500">*</span>
       </label>
 
       <div className="relative mb-3">
@@ -330,7 +330,7 @@ export const TransferDataModal = ({ isOpen, onClose, fromUser, onSuccess }) => {
                     <span className="font-medium text-gray-900 truncate">
                       {client.companyName ||
                         client.representativeName ||
-                        "Unnamed Client"}
+                        "Unnamed Party"}
                     </span>
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 shrink-0">
                       <FileText className="w-3 h-3" />
@@ -516,13 +516,13 @@ export const TransferDataModal = ({ isOpen, onClose, fromUser, onSuccess }) => {
           <div className="pt-3 border-t border-gray-200 space-y-1.5 text-sm text-gray-700">
             {mode === "single" && (
               <p>
-                • Client <strong>{clientName || "—"}</strong> will be
+                • Party <strong>{clientName || "—"}</strong> will be
                 transferred
               </p>
             )}
             {mode === "all" && (
               <p>
-                • <strong>{clientCount}</strong> Client
+                • <strong>{clientCount}</strong> Party
                 {clientCount === 1 ? "" : "s"} will be transferred
               </p>
             )}
@@ -608,7 +608,7 @@ export const TransferDataModal = ({ isOpen, onClose, fromUser, onSuccess }) => {
       onClose={handleClose}
       title={
         mode === "single"
-          ? "Transfer Client Data"
+          ? "Transfer Party Data"
           : "Transfer Data & Deactivate Member"
       }
       size="md"

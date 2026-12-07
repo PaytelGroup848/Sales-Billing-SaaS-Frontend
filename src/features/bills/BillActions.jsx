@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Eye,
   Edit,
-  Download,
   Send,
   Mail,
   X,
@@ -23,6 +22,7 @@ import { ConfirmDialog } from "../../components/shared/ConfirmDialog";
 import { ViewBillModal } from "./ViewBillModal";
 import { EditBillModal } from "./EditBillModal";
 import { RemarkButton } from "./RemarkButton";
+import { DownloadInvoiceButton } from "./DownloadInvoiceButton";
 import {
   submitBill,
   approveBill,
@@ -108,10 +108,6 @@ export const BillActions = ({ bill, onView, onEdit }) => {
       toast.error(error.response?.data?.message || "Failed to send email"),
   });
 
-  const handleDownloadPdf = () => {
-    window.open(`http://localhost:9000/api/pdf/${bill._id}`, "_blank");
-  };
-
   const canEdit =
     (user.role === "sales" && ["draft", "correction"].includes(bill.status)) ||
     user.role === "superadmin" ||
@@ -169,15 +165,7 @@ export const BillActions = ({ bill, onView, onEdit }) => {
         )}
 
         {/* Download Button */}
-
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleDownloadPdf}
-          disabled={isLoading}
-        >
-          <Download className="w-4 h-4 text-green-500" />
-        </Button>
+        <DownloadInvoiceButton bill={bill} disabled={isLoading} />
 
         {/* Remark Button */}
         <RemarkButton bill={bill} disabled={isLoading} />
@@ -234,7 +222,7 @@ export const BillActions = ({ bill, onView, onEdit }) => {
             ) : (
               <>
                 <Mail className="w-4 h-4 mr-2" />
-                Send PI to Client
+                Send PI to Party
               </>
             )}
           </Button>
@@ -255,7 +243,7 @@ export const BillActions = ({ bill, onView, onEdit }) => {
               </>
             ) : (
               <>
-                <span className="text-amber-500">Send Invoice to Client</span>
+                <span className="text-amber-500">Send Invoice to Party</span>
                 <Mail className="w-4.5 h-4.5 text-amber-500 " />
               </>
             )}
@@ -477,7 +465,7 @@ export const BillActions = ({ bill, onView, onEdit }) => {
                 </span>
               </div>
               <div>
-                <span className="text-gray-500">Client:</span>
+                <span className="text-gray-500">Party:</span>
                 <span className="ml-2 font-medium text-gray-900">
                   {bill.client?.companyName || "N/A"}
                 </span>

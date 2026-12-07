@@ -20,7 +20,7 @@ export const MarkLostModal = ({ isOpen, onClose, bill, onSuccess }) => {
   const mutation = useMutation({
     mutationFn: ({ billId, reason }) => markAsLost(billId, { reason }),
     onSuccess: () => {
-      toast.success("Client marked as lost successfully!");
+      toast.success("Party marked as lost successfully!");
       if (onSuccess) onSuccess();
       handleClose();
     },
@@ -61,14 +61,14 @@ export const MarkLostModal = ({ isOpen, onClose, bill, onSuccess }) => {
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title="Mark as Lost Client"
+      title="Mark as Lost Party"
       size="sm"
     >
       <form onSubmit={handleSubmit}>
         {bill && (
           <div className="mb-5 p-4 bg-gray-50 rounded-lg border border-gray-200">
             <p className="text-sm font-semibold text-gray-900 mb-1">
-              {bill.client?.companyName || "Unknown Client"}
+              {bill.client?.companyName || "Unknown Party"}
             </p>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
               <span>
@@ -87,7 +87,7 @@ export const MarkLostModal = ({ isOpen, onClose, bill, onSuccess }) => {
         <div className="mb-5 p-4 bg-yellow-50 border border-yellow-200 rounded-lg flex gap-3">
           <AlertTriangle className="w-5 h-5 text-yellow-600 shrink-0 mt-0.5" />
           <p className="text-sm text-yellow-800">
-            This client will be moved to Lost Clients section.
+            This client will be moved to Lost Party section.
           </p>
         </div>
 

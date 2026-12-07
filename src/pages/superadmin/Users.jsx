@@ -269,10 +269,10 @@ export const Users = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
-  const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false); // ✅ Add this
+  const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false); 
   const [editingUser, setEditingUser] = useState(null);
   const [deletingUser, setDeletingUser] = useState(null);
-  const [scheduleUser, setScheduleUser] = useState(null); // ✅ Add this
+  const [scheduleUser, setScheduleUser] = useState(null);
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [transferUser, setTransferUser] = useState(null);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);

@@ -4,6 +4,7 @@ import { FileText, Loader2 } from "lucide-react";
 import { Modal } from "../../components/ui/Modal";
 import { Badge } from "../../components/ui/Badge";
 import { getBills } from "../../api/bills.api";
+import { useCompany } from "../../hooks/useCompany";
 import { formatDate, formatCurrency } from "../../utils/formatters";
 import { SERVICES, getBillTax } from "../../utils/constants";
 
@@ -20,6 +21,7 @@ const DetailItem = ({ label, value }) => (
 );
 
 export const ClientInvoicesModal = ({ isOpen, onClose, client }) => {
+  const { data: company } = useCompany();
   const { data, isLoading } = useQuery({
     queryKey: ["client-bills", client?._id],
     queryFn: () => getBills({ client: client._id, limit: 100 }),
@@ -58,7 +60,7 @@ export const ClientInvoicesModal = ({ isOpen, onClose, client }) => {
       }`}
       size="xxl"
     >
-      {/* Client basic details */}
+      {/* Party basic details */}
       <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           <DetailItem label="Company Name" value={client?.companyName} />
@@ -107,7 +109,9 @@ export const ClientInvoicesModal = ({ isOpen, onClose, client }) => {
                 <div className="mt-3 ml-3 space-y-3 border-l-2 border-gray-200 pl-4">
                   {group.items.map((bill) => {
                     const amount = Number(bill.amount || 0);
-                    const total = Math.round(getBillTax(client, amount).total);
+                    const total = Math.round(
+                      getBillTax(client, amount, company?.stateCode).total,
+                    );
 
                     return (
                       <div

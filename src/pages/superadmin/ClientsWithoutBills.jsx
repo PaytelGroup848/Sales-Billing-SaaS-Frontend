@@ -64,14 +64,14 @@ export const ClientsWithoutBills = () => {
   };
 
   return (
-    <Layout pageTitle="Clients Without Bills">
+    <Layout pageTitle="Parties Without Bills">
       <div className="p-6">
         {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
           <div className="bg-white rounded-xl shadow-sm p-4 border border-gray-200">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500">Total Clients</p>
+                <p className="text-sm text-gray-500">Total Parties</p>
                 <p className="text-2xl font-bold text-gray-900">
                   {summary.totalClients || 0}
                 </p>
@@ -153,7 +153,7 @@ export const ClientsWithoutBills = () => {
           <div className="bg-white rounded-lg shadow p-8 text-center border border-gray-200">
             <CheckCircle className="w-16 h-16 text-green-300 mx-auto mb-4" />
             <h3 className="text-lg font-medium text-gray-900">
-              All Clients Have Bills!
+              All Parties Have Bills!
             </h3>
             <p className="text-gray-500 mt-2">
               Great job! Every client has at least one bill created.
@@ -166,7 +166,7 @@ export const ClientsWithoutBills = () => {
                 <thead className="bg-gray-50">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Client Details
+                      Party Details
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Contact

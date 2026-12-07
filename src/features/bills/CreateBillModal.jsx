@@ -8,10 +8,12 @@ import { Select } from "../../components/ui/Select";
 import { getClients } from "../../api/clients.api";
 import { createBill } from "../../api/bills.api";
 import { DEFAULT_SPECS, SERVICES, getBillTax } from "../../utils/constants";
+import { useCompany } from "../../hooks/useCompany";
 import toast from "react-hot-toast";
 
 export const CreateBillModal = ({ isOpen, onClose }) => {
   const queryClient = useQueryClient();
+  const { data: company } = useCompany();
   const [step, setStep] = useState(1);
   const [clientId, setClientId] = useState("");
   const [service, setService] = useState("");
@@ -91,7 +93,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
   const selectedClient = clientsData?.clients?.find((c) => c._id === clientId);
   const selectedService = SERVICES.find((s) => s.value === service);
 
-  const tax = getBillTax(selectedClient, amount);
+  const tax = getBillTax(selectedClient, amount, company?.stateCode);
   const amountWithGSTLabel =
     tax.taxType === "none"
       ? "Amount (No GST)"
@@ -106,7 +108,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
           <div className="space-y-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Select Client
+                Select Party
               </label>
               <div className="space-y-2">
                 <Input
@@ -182,7 +184,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
             <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-gray-500">Client:</span>
+                  <span className="text-gray-500">Party:</span>
                   <span className="ml-2 font-medium">
                     {selectedClient?.companyName}
                   </span>

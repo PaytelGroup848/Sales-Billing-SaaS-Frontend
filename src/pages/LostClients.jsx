@@ -62,7 +62,7 @@ export const LostClients = () => {
   const serialStart = (currentPage - 1) * 10;
 
   return (
-    <Layout pageTitle="Lost Clients">
+    <Layout pageTitle="Lost Parties">
       <div className="p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
@@ -71,7 +71,7 @@ export const LostClients = () => {
             </div>
             <div>
               <h1 className="text-xl font-semibold text-gray-900">
-                Lost Clients
+                Lost Parties
               </h1>
               <p className="text-sm text-gray-500">
                 Total: {total} lost {total === 1 ? "client" : "clients"}
@@ -114,7 +114,7 @@ export const LostClients = () => {
                         #
                       </th>
                       <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Client Name
+                        Party Name
                       </th>
                       {/* <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Representative

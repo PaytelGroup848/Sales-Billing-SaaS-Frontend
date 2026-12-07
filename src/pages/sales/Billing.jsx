@@ -14,6 +14,7 @@ import { BillActions } from "../../features/bills/BillActions";
 import { getBills } from "../../api/bills.api";
 import { usePagination } from "../../hooks/usePagination";
 import { useDebounce } from "../../hooks/useDebounce";
+import { useCompany } from "../../hooks/useCompany";
 import { formatDate, formatCurrency } from "../../utils/formatters";
 import { SERVICES, getBillTax } from "../../utils/constants";
 
@@ -35,6 +36,7 @@ export const Billing = () => {
   const [renewalEndDate, setRenewalEndDate] = useState("");
   const debouncedSearch = useDebounce(search);
   const { page, setPage } = usePagination();
+  const { data: company } = useCompany();
 
   const { data, isLoading } = useQuery({
     queryKey: [
@@ -114,7 +116,7 @@ export const Billing = () => {
     },
     {
       key: "client",
-      label: "Client",
+      label: "Party",
       render: (row) =>
         row.client?.companyName || row.client?.representativeName,
     },
@@ -128,7 +130,9 @@ export const Billing = () => {
       label: "Amount",
       render: (row) => {
         const amount = Number(row.amount || 0);
-        return formatCurrency(Math.round(getBillTax(row.client, amount).total));
+        return formatCurrency(
+          Math.round(getBillTax(row.client, amount, company?.stateCode).total),
+        );
       },
     },
     {

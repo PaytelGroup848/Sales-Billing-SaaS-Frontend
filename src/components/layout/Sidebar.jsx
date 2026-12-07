@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   LayoutDashboard,
   Users,
@@ -8,14 +8,10 @@ import {
   UserRoundCheck,
   CloudSync,
   AlertTriangle,
-  ServerIcon,
-  UserCheck,
-  AlertCircle,
-  Server,
+  Building2,
   ScrollText,
   ChevronDown,
   UserX,
-  Bell,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 
@@ -56,8 +52,6 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
     return () => nav.removeEventListener("scroll", handleScroll);
   }, [user?.role]);
 
-
-
   const getNavItems = () => {
     if (user?.role === "superadmin") {
       return [
@@ -72,14 +66,19 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
           label: "Team Members",
         },
         {
+          to: "/admin/company",
+          icon: Building2,
+          label: "Company & Bank",
+        },
+        {
           to: "/admin/clients",
           icon: UserRoundCheck,
-          label: "All Clients",
+          label: "All Parties",
         },
         {
           to: "/admin/clients-without-bills",
           icon: AlertTriangle,
-          label: "Clients Without Bills",
+          label: "Parties Without Bills",
         },
         {
           to: "/admin/bills",
@@ -99,22 +98,17 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
         {
           to: "/lost-clients",
           icon: UserX,
-          label: "Lost Clients",
+          label: "Lost Party",
         },
-      
       ];
     }
 
-
-
     if (user?.role === "sales") {
       return [
-      
-
         {
           to: "/sales/clients",
           icon: Users,
-          label: "Clients",
+          label: "Party",
         },
 
         {
@@ -131,7 +125,7 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
         {
           to: "/lost-clients",
           icon: UserX,
-          label: "Lost Clients",
+          label: "Lost Party",
         },
       ];
     }
@@ -141,7 +135,7 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
         {
           to: "/admin/clients",
           icon: UserRoundCheck,
-          label: "All Clients",
+          label: "All Party",
         },
         {
           to: "/accountant/billing",
@@ -156,7 +150,7 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
         {
           to: "/lost-clients",
           icon: UserX,
-          label: "Lost Clients",
+          label: "Lost Party",
         },
       ];
     }
@@ -166,18 +160,15 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
 
   const navItems = getNavItems();
 
-
   const hasActiveChild = (item) => {
     if (!item?.children) {
       return false;
     }
 
     return item.children.some((child) => {
-
       if (child.to) {
         return location.pathname === child.to;
       }
-
 
       if (child.type === "nested" || child.type === "nested-nested") {
         return hasActiveChild(child);
@@ -238,7 +229,6 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
 
   // Render nested / nested-nested menu
   const renderNestedItem = (item, level = 0) => {
-
     const isParentActive = hasActiveChild(item);
 
     const sizeClass =
@@ -252,7 +242,6 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
       <div key={item.key} className="w-full">
         <button
           type="button"
-          
           title={isCollapsed && level === 0 ? item.label : ""}
           className={`
             w-full

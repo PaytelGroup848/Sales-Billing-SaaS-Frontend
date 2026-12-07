@@ -59,7 +59,7 @@ export const Clients = () => {
   ];
 
   return (
-    <Layout pageTitle="Clients">
+    <Layout pageTitle="Party">
       <div className="bg-white rounded-xl shadow-sm">
         <div className="p-6 border-b border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="w-full md:w-64">
@@ -67,7 +67,7 @@ export const Clients = () => {
           </div>
           <Button onClick={() => setIsCreateModalOpen(true)}>
             <Plus className="w-4 h-4" />
-            Create Client
+            Create Party
           </Button>
         </div>
 

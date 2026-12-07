@@ -52,7 +52,7 @@ export const AllClients = () => {
   const deleteMutation = useMutation({
     mutationFn: (id) => deleteClient(id),
     onSuccess: () => {
-      toast.success("Client deleted successfully!");
+      toast.success("Party deleted successfully!");
       queryClient.invalidateQueries(["clients"]);
       setIsDeleteConfirmOpen(false);
       setDeletingClient(null);
@@ -141,7 +141,7 @@ export const AllClients = () => {
   };
 
   return (
-    <Layout pageTitle="All Clients">
+    <Layout pageTitle="All Parties">
       <div className="bg-white rounded-xl shadow-sm">
         <div className="p-6 border-b border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex flex-col sm:flex-row gap-3 flex-1">
@@ -162,10 +162,10 @@ export const AllClients = () => {
               className="w-full sm:w-56"
             />
           </div>
-          {/* <Button onClick={() => setIsCreateModalOpen(true)}>
+          <Button onClick={() => setIsCreateModalOpen(true)}>
             <Plus className="w-4 h-4" />
-            Create Client
-          </Button> */}
+            Create Party
+          </Button>
         </div>
 
         <div className="p-6">
@@ -215,7 +215,7 @@ export const AllClients = () => {
           setDeletingClient(null);
         }}
         onConfirm={() => deleteMutation.mutate(deletingClient._id)}
-        title="Delete Client"
+        title="Delete Party"
         message={`Are you sure you want to delete client "${deletingClient?.companyName || deletingClient?.representativeName}"?`}
         confirmText="Delete"
         isLoading={deleteMutation.isPending}

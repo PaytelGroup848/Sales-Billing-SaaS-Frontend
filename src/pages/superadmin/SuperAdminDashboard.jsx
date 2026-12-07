@@ -226,13 +226,13 @@ export const SuperAdminDashboard = () => {
         />
         <StatCard
           icon={LayoutDashboard}
-          label="Total Clients"
+          label="Total Parties"
           value={clientsData?.total || 0}
           color="indigo"
         />
         <StatCard
           icon={AlertTriangle}
-          label="Clients Without Bills"
+          label="Parties Without Bills"
           value={
             clientsWithoutBillsData?.data?.summary?.clientsWithoutBills || 0
           }

@@ -3,7 +3,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Eye,
   Edit,
-  Download,
   Trash2,
   Calendar,
   X,
@@ -12,6 +11,7 @@ import {
   Clock,
   User,
   FileText,
+  Plus,
 } from "lucide-react";
 import { Layout } from "../../components/layout/Layout";
 import { Button } from "../../components/ui/Button";
@@ -25,10 +25,13 @@ import { Modal } from "../../components/ui/Modal";
 import { ConfirmDialog } from "../../components/shared/ConfirmDialog";
 import { ViewBillModal } from "../../features/bills/ViewBillModal";
 import { EditBillModal } from "../../features/bills/EditBillModal";
+import { CreateBillModal } from "../../features/bills/CreateBillModal";
 import { RemarkButton } from "../../features/bills/RemarkButton";
+import { DownloadInvoiceButton } from "../../features/bills/DownloadInvoiceButton";
 import { getBills, deleteBill, exportBillsExcel } from "../../api/bills.api";
 import { usePagination } from "../../hooks/usePagination";
 import { useDebounce } from "../../hooks/useDebounce";
+import { useCompany } from "../../hooks/useCompany";
 import { formatDate, formatCurrency } from "../../utils/formatters";
 import { SERVICES, getBillTax } from "../../utils/constants";
 import toast from "react-hot-toast";
@@ -45,6 +48,7 @@ export const AllBills = () => {
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [isCreateBillModalOpen, setIsCreateBillModalOpen] = useState(false);
   const [isCorrectionInfoOpen, setIsCorrectionInfoOpen] = useState(false);
   const [viewingBill, setViewingBill] = useState(null);
   const [editingBill, setEditingBill] = useState(null);
@@ -64,6 +68,7 @@ export const AllBills = () => {
   const { page, setPage } = usePagination();
   const queryClient = useQueryClient();
   const exportTimeoutRef = useRef(null);
+  const { data: company } = useCompany();
 
   useEffect(() => {
     setPage(1);
@@ -215,13 +220,7 @@ export const AllBills = () => {
     },
   });
 
-  const handleDownloadPdf = (billId) => {
-    const baseUrl =
-      import.meta.env.VITE_API_URL ||
-      // "https://billings.cloudedata.com" ||
-      "http://localhost:9000";
-    window.open(`${baseUrl}/api/pdf/${billId}`, "_blank");
-  };
+
 
   const serviceNames = {
     ERP_ON_CLOUD: "ERP On Cloud",
@@ -267,7 +266,7 @@ export const AllBills = () => {
     },
     {
       key: "client",
-      label: "Client",
+      label: "Party",
       render: (row) =>
         row?.client?.companyName || row?.client?.representativeName,
     },
@@ -286,7 +285,9 @@ export const AllBills = () => {
       label: "Amount ",
       render: (row) => {
         const amount = Number(row.amount || 0);
-        return formatCurrency(Math.round(getBillTax(row.client, amount).total));
+        return formatCurrency(
+          Math.round(getBillTax(row.client, amount, company?.stateCode).total),
+        );
       },
     },
     {
@@ -353,13 +354,7 @@ export const AllBills = () => {
           >
             <Edit className="w-4 h-4" />
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => handleDownloadPdf(row._id)}
-          >
-            <Download className="w-4 h-4 text-green-500" />
-          </Button>
+          <DownloadInvoiceButton bill={row} />
           <RemarkButton bill={row} />
           {row.status === "correction" && (
             <Button
@@ -470,8 +465,13 @@ export const AllBills = () => {
                 )}
               </div>
 
-              {/* Export Excel */}
-              <div className="shrink-0">
+              {/* Create Bill + Export Excel */}
+              <div className="flex items-center gap-3 shrink-0">
+                <Button onClick={() => setIsCreateBillModalOpen(true)}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create Bill
+                </Button>
+
                 <Button
                   onClick={handleExportExcel}
                   disabled={isExporting || isLoading}
@@ -541,6 +541,11 @@ export const AllBills = () => {
           )}
         </div>
       </div>
+
+      <CreateBillModal
+        isOpen={isCreateBillModalOpen}
+        onClose={() => setIsCreateBillModalOpen(false)}
+      />
 
       <ViewBillModal
         isOpen={isViewModalOpen}
@@ -662,7 +667,7 @@ export const AllBills = () => {
                 </span>
               </div>
               <div>
-                <span className="text-gray-500">Client:</span>
+                <span className="text-gray-500">Party:</span>
                 <span className="ml-2 font-medium text-gray-900">
                   {correctionBill?.client?.companyName || "N/A"}
                 </span>

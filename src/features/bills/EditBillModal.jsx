@@ -8,12 +8,14 @@ import { Select } from "../../components/ui/Select";
 import { getClients } from "../../api/clients.api";
 import { createBill, updateBill } from "../../api/bills.api";
 import { DEFAULT_SPECS, SERVICES, getBillTax } from "../../utils/constants";
+import { useCompany } from "../../hooks/useCompany";
 import { useAuth } from "../../context/AuthContext";
 import toast from "react-hot-toast";
 
 export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { data: company } = useCompany();
   const isAccountant = user?.role === "accountant";
   const [step, setStep] = useState(1);
   const [clientId, setClientId] = useState("");
@@ -132,7 +134,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
   const selectedService = SERVICES.find((s) => s.value === service);
   const taxClient = selectedClient || bill?.client;
 
-  const tax = getBillTax(taxClient, amount);
+  const tax = getBillTax(taxClient, amount, company?.stateCode);
   const amountWithGSTLabel =
     tax.taxType === "none"
       ? "Amount (No GST)"
@@ -147,7 +149,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
           <div className="space-y-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Select Client
+                Select Party
               </label>
               <div className="space-y-2">
                 <Input
@@ -223,7 +225,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
             <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-gray-500">Client:</span>
+                  <span className="text-gray-500">Party:</span>
                   <span className="ml-2 font-medium">
                     {selectedClient?.companyName || bill?.client?.companyName}
                   </span>

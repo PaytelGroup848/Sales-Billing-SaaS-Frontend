@@ -24,6 +24,7 @@ import { RemarkButton } from "../../features/bills/RemarkButton";
 import { getBills, deleteBill, exportBillsExcel } from "../../api/bills.api";
 import { usePagination } from "../../hooks/usePagination";
 import { useDebounce } from "../../hooks/useDebounce";
+import { useCompany } from "../../hooks/useCompany";
 import { formatDate, formatCurrency } from "../../utils/formatters";
 import { SERVICES, getBillTax } from "../../utils/constants";
 import toast from "react-hot-toast";
@@ -57,6 +58,7 @@ export const ProformaInvoice = () => {
   const { page, setPage } = usePagination();
   const queryClient = useQueryClient();
   const exportTimeoutRef = useRef(null);
+  const { data: company } = useCompany();
 
   useEffect(() => {
     setPage(1);
@@ -182,21 +184,19 @@ export const ProformaInvoice = () => {
     },
     {
       key: "client",
-      label: "Client",
+      label: "Party",
       render: (row) =>
         row?.client?.companyName || row?.client?.representativeName,
     },
-    // {
-    //   key: "service",
-    //   label: "Service",
-    //   render: (row) => serviceNames[row?.service],
-    // },
+
     {
       key: "amount",
       label: "Amount ",
       render: (row) => {
         const amount = Number(row.amount || 0);
-        return formatCurrency(Math.round(getBillTax(row.client, amount).total));
+        return formatCurrency(
+          Math.round(getBillTax(row.client, amount, company?.stateCode).total),
+        );
       },
     },
     {

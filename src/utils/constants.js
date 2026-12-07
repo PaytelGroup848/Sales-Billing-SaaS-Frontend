@@ -56,13 +56,14 @@ export const GST_STATE_CODES = {
 // Tax breakup based on client's country/state code:
 // - country empty (legacy clients, before country field) -> IGST 18%
 // - empty state code -> no GST
-// - state code "07"   -> CGST 9% + SGST 9% (intra-state)
+// - state code matches the seller (company) state code -> CGST 9% + SGST 9% (intra-state)
 // - other state codes -> IGST 18% (inter-state)
-export const getBillTax = (client, amount) => {
+export const getBillTax = (client, amount, sellerStateCode = SELLER_STATE_CODE) => {
   const base = Number(amount) || 0;
   const rate = 18;
   const country = String(client?.country ?? "").trim();
   const stateCode = String(client?.stateCode ?? "").trim();
+  const sellerCode = String(sellerStateCode ?? "").trim();
 
   if (!country) {
     const igst = (base * rate) / 100;
@@ -95,7 +96,7 @@ export const getBillTax = (client, amount) => {
     };
   }
 
-  if (stateCode === SELLER_STATE_CODE) {
+  if (stateCode === sellerCode) {
     const cgstRate = rate / 2;
     const sgstRate = rate / 2;
     const cgst = (base * cgstRate) / 100;
@@ -178,27 +179,3 @@ export const STATUS_LABELS = {
   correction: "Correction",
 };
 
-export const companyInfo = {
-  companyName: "PayTel Financial Technologies Pvt. Ltd.(Delhi)",
-  addressLine1: "A-212, 1st Floor, Phase-3",
-  addressLine2: "Okhla Industrial Area",
-  cityPincode: "New Delhi-110020",
-  gstin: "07AALCP3083C1ZH",
-  stateName: "Delhi",
-  stateCode: "07",
-  cin: "U74999DL2020PTC367460",
-  email: "customercare@cloudedata.com",
-  website: "www.cloudedata.com",
-  bankAccountHolder: "PAYTEL FINANCIAL TECHNOLOGIES PVT. LTD.",
-  bankName: "Yes Bank Ltd.",
-  bankAccountNumber: "029861900004141",
-  bankBranch: "Okhla Industrial Estate-3",
-  bankIFSC: "YESB0000298",
-  declarationTerms: [
-    "Support Other Than Cloud Services will not be Provided.",
-    "For Software related query, Kindly Contact to the respected Software Company only.",
-  ],
-  governmentLaw:
-    "This Agreement shall be governed by the laws of India, and any disputes shall fall under the exclusive jurisdiction of the courts at New Delhi.",
-  jurisdiction: "DELHI",
-};
