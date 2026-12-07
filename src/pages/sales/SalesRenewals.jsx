@@ -286,7 +286,7 @@ export const SalesRenewals = () => {
                         {renewal.service?.replace(/_/g, " ")}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        ₹{renewal.amount.toLocaleString()}
+                        {renewal.amount.toLocaleString()}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                         {new Date(renewal.renewalDate).toLocaleDateString(

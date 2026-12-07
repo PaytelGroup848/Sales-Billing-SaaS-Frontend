@@ -12,6 +12,8 @@ import {
   ScrollText,
   ChevronDown,
   UserX,
+  PackageSearch,
+  Package,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 
@@ -76,10 +78,16 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
           label: "All Parties",
         },
         {
+          to: "/admin/items",
+          icon: Package,
+          label: "Items & Inventory",
+        },
+        {
           to: "/admin/clients-without-bills",
           icon: AlertTriangle,
           label: "Parties Without Bills",
         },
+
         {
           to: "/admin/bills",
           icon: FileText,
@@ -109,6 +117,11 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
           to: "/sales/clients",
           icon: Users,
           label: "Party",
+        },
+        {
+          to: "/sales/items",
+          icon: Package,
+          label: "Items & Inventory",
         },
 
         {

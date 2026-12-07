@@ -176,7 +176,7 @@ export const LostClients = () => {
                           </span>
                         </td>
                         <td className="px-4 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
-                          ₹{Number(bill.amount).toLocaleString()}
+                          {Number(bill.amount).toLocaleString()}
                         </td>
 
                         {/* ✅ UPDATED: Lost Reason with Eye Icon */}

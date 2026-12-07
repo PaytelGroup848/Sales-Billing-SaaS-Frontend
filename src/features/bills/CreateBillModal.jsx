@@ -258,7 +258,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
               <Input
                 label="Amount (without GST)"
                 type="number"
-                prefix="₹"
+                prefix=""
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 required
@@ -266,7 +266,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
               <Input
                 label={amountWithGSTLabel}
                 type="text"
-                prefix="₹"
+                prefix=""
                 value={Math.round(tax.total).toLocaleString("en-IN")}
                 readOnly
                 tabIndex={-1}
@@ -276,13 +276,13 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
 
             {tax.taxType === "cgst_sgst" && (
               <p className="text-xs text-gray-500">
-                CGST 9%: ₹ {Math.round(tax.cgst).toLocaleString("en-IN")} |
-                SGST 9%: ₹ {Math.round(tax.sgst).toLocaleString("en-IN")}
+                CGST 9%: {Math.round(tax.cgst).toLocaleString("en-IN")} |
+                SGST 9%: {Math.round(tax.sgst).toLocaleString("en-IN")}
               </p>
             )}
             {tax.taxType === "igst" && (
               <p className="text-xs text-gray-500">
-                IGST 18%: ₹ {Math.round(tax.igst).toLocaleString("en-IN")}
+                IGST 18%:  {Math.round(tax.igst).toLocaleString("en-IN")}
               </p>
             )}
 

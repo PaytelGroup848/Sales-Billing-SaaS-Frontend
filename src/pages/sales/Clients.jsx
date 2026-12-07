@@ -1,13 +1,16 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Edit } from "lucide-react";
+import { Plus, Edit, Eye } from "lucide-react";
 import { Layout } from "../../components/layout/Layout";
 import { Button } from "../../components/ui/Button";
 import { Table } from "../../components/ui/Table";
 import { Pagination } from "../../components/ui/Pagination";
 import { SearchInput } from "../../components/ui/SearchInput";
+import { Select } from "../../components/ui/Select";
 import { CreateClientModal } from "../../features/clients/CreateClientModal";
 import { EditClientModal } from "../../features/clients/EditClientModal";
+import { ViewClientModal } from "../../features/clients/ViewClientModal";
+import { PartySummaryCards } from "../../features/clients/PartySummaryCards";
 import { getClients } from "../../api/clients.api";
 import { usePagination } from "../../hooks/usePagination";
 import { useDebounce } from "../../hooks/useDebounce";
@@ -16,14 +19,26 @@ import { Badge } from "../../components/ui/Badge";
 export const Clients = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
+  const [viewingClient, setViewingClient] = useState(null);
   const [search, setSearch] = useState("");
+  const [balanceType, setBalanceType] = useState("");
+  const [partyType, setPartyType] = useState("");
   const debouncedSearch = useDebounce(search);
   const { page, setPage } = usePagination();
 
+  useEffect(() => {
+    setPage(1);
+  }, [balanceType, partyType, setPage]);
+
   const { data, isLoading } = useQuery({
-    queryKey: ["clients", { page, search: debouncedSearch }],
-    queryFn: () => getClients({ page, search: debouncedSearch }),
+    queryKey: [
+      "clients",
+      { page, search: debouncedSearch, balanceType, partyType },
+    ],
+    queryFn: () =>
+      getClients({ page, search: debouncedSearch, balanceType, partyType }),
     placeholderData: (previousData) => previousData,
   });
 
@@ -35,35 +50,67 @@ export const Clients = () => {
     { key: "email", label: "Email" },
     { key: "gstNumber", label: "GST" },
     { key: "salesRepName", label: "Sales Rep" },
-    {
-      key: "isActive",
-      label: "Status",
-      render: (row) => <Badge variant={row.isActive ? "active" : "inactive"} />,
-    },
+
     {
       key: "actions",
       label: "Actions",
       render: (row) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            setEditingClient(row);
-            setIsEditModalOpen(true);
-          }}
-        >
-          <Edit className="w-4 h-4" />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            title="View details"
+            className="text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50"
+            onClick={() => {
+              setViewingClient(row);
+              setIsViewModalOpen(true);
+            }}
+          >
+            <Eye className="w-4 h-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setEditingClient(row);
+              setIsEditModalOpen(true);
+            }}
+          >
+            <Edit className="w-4 h-4" />
+          </Button>
+        </div>
       ),
     },
   ];
 
   return (
     <Layout pageTitle="Party">
+      <PartySummaryCards
+        summary={data?.summary}
+        active={balanceType}
+        onChange={setBalanceType}
+        isLoading={isLoading && !data}
+      />
+
       <div className="bg-white rounded-xl shadow-sm">
         <div className="p-6 border-b border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="w-full md:w-64">
-            <SearchInput placeholder="Search clients..." onChange={setSearch} />
+          <div className="flex flex-col sm:flex-row gap-3 flex-1">
+            <div className="w-full sm:w-64">
+              <SearchInput
+                placeholder="Search clients..."
+                onChange={setSearch}
+              />
+            </div>
+            <Select
+              options={[
+                { value: "", label: "All Parties" },
+                { value: "Customer", label: "Customer" },
+                { value: "Supplier", label: "Supplier" },
+              ]}
+              value={partyType}
+              onChange={(e) => setPartyType(e.target.value)}
+              className="w-full sm:w-48"
+            />
           </div>
           <Button onClick={() => setIsCreateModalOpen(true)}>
             <Plus className="w-4 h-4" />
@@ -94,6 +141,14 @@ export const Clients = () => {
           setEditingClient(null);
         }}
         client={editingClient}
+      />
+      <ViewClientModal
+        isOpen={isViewModalOpen}
+        onClose={() => {
+          setIsViewModalOpen(false);
+          setViewingClient(null);
+        }}
+        client={viewingClient}
       />
     </Layout>
   );

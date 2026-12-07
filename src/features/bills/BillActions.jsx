@@ -461,7 +461,7 @@ export const BillActions = ({ bill, onView, onEdit }) => {
               <div>
                 <span className="text-gray-500">Amount:</span>
                 <span className="ml-2 font-medium text-gray-900">
-                  ₹{bill.amount}
+                  {bill.amount}
                 </span>
               </div>
               <div>

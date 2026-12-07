@@ -78,7 +78,7 @@ export const MarkLostModal = ({ isOpen, onClose, bill, onSuccess }) => {
                 Service: <strong>{getServiceLabel(bill.service)}</strong>
               </span>
               <span>
-                Amount: <strong>₹{Number(bill.amount).toLocaleString()}</strong>
+                Amount: <strong>{Number(bill.amount).toLocaleString()}</strong>
               </span>
             </div>
           </div>

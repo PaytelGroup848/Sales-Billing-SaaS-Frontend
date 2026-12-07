@@ -180,14 +180,14 @@ export const SuperAdminDashboard = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
         <RevenueCard
           title="Overall Total Revenue"
-          amount={revenue.overall?.formatted || "₹0"}
+          amount={revenue.overall?.formatted || "0"}
           count={billsData?.total || 0}
           icon={DollarSign}
           color="indigo"
         />
         <RevenueCard
           title={`${revenue.thisMonth?.month || "This Month"} Revenue`}
-          amount={revenue.thisMonth?.formatted || "₹0"}
+          amount={revenue.thisMonth?.formatted || "0"}
           count={revenue.thisMonth?.count || 0}
           month={revenue.thisMonth?.month}
           icon={Calendar}
@@ -195,7 +195,7 @@ export const SuperAdminDashboard = () => {
         />
         <RevenueCard
           title={`${revenue.previousMonth?.month || "Previous Month"} Revenue`}
-          amount={revenue.previousMonth?.formatted || "₹0"}
+          amount={revenue.previousMonth?.formatted || "0"}
           count={revenue.previousMonth?.count || 0}
           month={revenue.previousMonth?.month}
           icon={Calendar}

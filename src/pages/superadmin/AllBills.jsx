@@ -663,7 +663,7 @@ export const AllBills = () => {
               <div>
                 <span className="text-gray-500">Amount:</span>
                 <span className="ml-2 font-medium text-gray-900">
-                  ₹{correctionBill?.amount}
+                  {correctionBill?.amount}
                 </span>
               </div>
               <div>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Edit, Trash2, FileText } from "lucide-react";
+import { Plus, Edit, Trash2, FileText, Eye } from "lucide-react";
 import { Layout } from "../../components/layout/Layout";
 import { Button } from "../../components/ui/Button";
 import { Table } from "../../components/ui/Table";
@@ -12,6 +12,8 @@ import { ConfirmDialog } from "../../components/shared/ConfirmDialog";
 import { CreateClientModal } from "../../features/clients/CreateClientModal";
 import { EditClientModal } from "../../features/clients/EditClientModal";
 import { ClientInvoicesModal } from "../../features/clients/ClientInvoicesModal";
+import { ViewClientModal } from "../../features/clients/ViewClientModal";
+import { PartySummaryCards } from "../../features/clients/PartySummaryCards";
 import { getClients, deleteClient } from "../../api/clients.api";
 import { usePagination } from "../../hooks/usePagination";
 import { useDebounce } from "../../hooks/useDebounce";
@@ -23,23 +25,37 @@ export const AllClients = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isInvoicesModalOpen, setIsInvoicesModalOpen] = useState(false);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
   const [invoicesClient, setInvoicesClient] = useState(null);
+  const [viewingClient, setViewingClient] = useState(null);
   const [deletingClient, setDeletingClient] = useState(null);
   const [search, setSearch] = useState("");
   const [salesPerson, setSalesPerson] = useState("");
   const [salesPersons, setSalesPersons] = useState([]);
+  const [balanceType, setBalanceType] = useState("");
+  const [partyType, setPartyType] = useState("");
   const debouncedSearch = useDebounce(search);
   const { page, setPage } = usePagination();
   const queryClient = useQueryClient();
 
   useEffect(() => {
     setPage(1);
-  }, [salesPerson, setPage]);
+  }, [salesPerson, balanceType, partyType, setPage]);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["clients", { page, search: debouncedSearch, salesPerson }],
-    queryFn: () => getClients({ page, search: debouncedSearch, salesPerson }),
+    queryKey: [
+      "clients",
+      { page, search: debouncedSearch, salesPerson, balanceType, partyType },
+    ],
+    queryFn: () =>
+      getClients({
+        page,
+        search: debouncedSearch,
+        salesPerson,
+        balanceType,
+        partyType,
+      }),
     placeholderData: (previousData) => previousData,
   });
 
@@ -66,10 +82,10 @@ export const AllClients = () => {
     { key: "index", label: "#", render: (_, i) => (page - 1) * 10 + i + 1 },
     { key: "companyName", label: "Company Name" },
     { key: "representativeName", label: "Representative" },
-    {key:"country", label:"Country"},
-    { key: "email", label: "Email" },
+    { key: "country", label: "Country" },
+    // { key: "email", label: "Email" },
     { key: "phone", label: "Phone" },
-    { key: "gstNumber", label: "GST Number" },
+    // { key: "gstNumber", label: "GST Number" },
     {
       key: "billCount",
       label: "No. of Invoices",
@@ -110,6 +126,18 @@ export const AllClients = () => {
           <Button
             variant="ghost"
             size="sm"
+            title="View details"
+            className="text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50"
+            onClick={() => {
+              setViewingClient(row);
+              setIsViewModalOpen(true);
+            }}
+          >
+            <Eye className="w-4 h-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               setEditingClient(row);
               setIsEditModalOpen(true);
@@ -142,6 +170,13 @@ export const AllClients = () => {
 
   return (
     <Layout pageTitle="All Parties">
+      <PartySummaryCards
+        summary={data?.summary}
+        active={balanceType}
+        onChange={setBalanceType}
+        isLoading={isLoading && !data}
+      />
+
       <div className="bg-white rounded-xl shadow-sm">
         <div className="p-6 border-b border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex flex-col sm:flex-row gap-3 flex-1">
@@ -151,6 +186,16 @@ export const AllClients = () => {
                 onChange={setSearch}
               />
             </div>
+            <Select
+              options={[
+                { value: "", label: "All Parties" },
+                { value: "Customer", label: "Customer" },
+                { value: "Supplier", label: "Supplier" },
+              ]}
+              value={partyType}
+              onChange={(e) => setPartyType(e.target.value)}
+              className="w-full sm:w-48"
+            />
             <Select
               // label="Sales Person"
               options={[
@@ -206,6 +251,15 @@ export const AllClients = () => {
           setInvoicesClient(null);
         }}
         client={invoicesClient}
+      />
+
+      <ViewClientModal
+        isOpen={isViewModalOpen}
+        onClose={() => {
+          setIsViewModalOpen(false);
+          setViewingClient(null);
+        }}
+        client={viewingClient}
       />
 
       <ConfirmDialog

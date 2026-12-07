@@ -445,10 +445,7 @@ export const CreateClientModal = ({ isOpen, onClose }) => {
             </label>
 
             <div className="flex h-[42px] min-w-0 overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm transition-all focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20">
-              {/* Currency */}
-              <span className="flex shrink-0 items-center border-r border-gray-200 bg-gray-50 px-3 text-sm font-medium text-gray-500">
-                ₹
-              </span>
+            
 
               {/* Amount */}
               <input

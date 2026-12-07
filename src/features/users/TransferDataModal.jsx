@@ -268,7 +268,7 @@ export const TransferDataModal = ({ isOpen, onClose, fromUser, onSuccess }) => {
                 </span>
               </div>
               <p className="text-2xl font-bold text-purple-900">
-                ₹{(preview.totalAmount ?? 0).toLocaleString()}
+                {(preview.totalAmount ?? 0).toLocaleString()}
               </p>
             </div>
           </>
