@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createItem, updateItem } from "../../api/items.api";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
+import { createItem, updateItem, searchHsn } from "../../api/items.api";
 import { Modal } from "../../components/ui/Modal";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
 import { Button } from "../../components/ui/Button";
 import toast from "react-hot-toast";
+import { SuggestInput } from "../../components/ui/SuggestInput";
+import { UNITS } from "../../utils/units";
 
 const SUPPLY_TYPES = [
   { value: "Goods", label: "Goods" },
@@ -30,10 +32,42 @@ const emptyForm = {
   typeOfSupply: "Goods",
 };
 
+const useDebounce = (value, ms = 400) => {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return debounced;
+};
+
 export const ItemFormModal = ({ isOpen, onClose, item }) => {
   const isEdit = Boolean(item);
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState(emptyForm);
+
+  const debouncedHsn = useDebounce(formData.hsnCode.trim());
+
+  const { data: hsnList = [], isFetching: hsnLoading } = useQuery({
+    queryKey: ["hsn-search", debouncedHsn],
+    queryFn: () => searchHsn(debouncedHsn),
+    enabled: isOpen && debouncedHsn.length >= 2,
+    staleTime: 1000 * 60 * 60,
+  });
+
+  const hsnSuggestions = hsnList.slice(0, 15).map((h) => ({
+    value: h.c,
+    label: h.n,
+  }));
+
+  const unitSuggestions = UNITS.filter(
+    (u) =>
+      u.value.toLowerCase().includes(formData.units.toLowerCase()) ||
+      u.label.toLowerCase().includes(formData.units.toLowerCase()),
+  );
+
+  const setField = (name) => (val) =>
+    setFormData((prev) => ({ ...prev, [name]: val }));
 
   useEffect(() => {
     if (!isOpen) return;
@@ -78,8 +112,22 @@ export const ItemFormModal = ({ isOpen, onClose, item }) => {
     },
   });
 
-  const handleChange = (e) =>
-    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    const nonNegativeFields = ["quantity", "rate", "taxRate"];
+
+    // Prevent negative values
+    if (nonNegativeFields.includes(name) && Number(value) < 0) {
+      toast.error("Negative values are not allowed");
+      return;
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -88,11 +136,29 @@ export const ItemFormModal = ({ isOpen, onClose, item }) => {
       return toast.error("Item name is required");
     }
 
+    const quantity = Number(formData.quantity || 0);
+    const rate = Number(formData.rate || 0);
+    const taxRate = Number(formData.taxRate || 0);
+
+    // Validate negative values
+    if (quantity < 0 || rate < 0 || taxRate < 0) {
+      return toast.error("Quantity, Rate and Tax Rate cannot be negative");
+    }
+
+    // Validate invalid numeric values
+    if (
+      !Number.isFinite(quantity) ||
+      !Number.isFinite(rate) ||
+      !Number.isFinite(taxRate)
+    ) {
+      return toast.error("Please enter valid numeric values");
+    }
+
     mutation.mutate({
       ...formData,
-      quantity: Number(formData.quantity || 0),
-      rate: Number(formData.rate || 0),
-      taxRate: Number(formData.taxRate || 0),
+      quantity,
+      rate,
+      taxRate,
     });
   };
 
@@ -111,11 +177,14 @@ export const ItemFormModal = ({ isOpen, onClose, item }) => {
             onChange={handleChange}
             required
           />
-          <Input
+          <SuggestInput
             label="HSN Code"
             name="hsnCode"
             value={formData.hsnCode}
-            onChange={handleChange}
+            onChange={setField("hsnCode")}
+            suggestions={hsnSuggestions}
+            loading={hsnLoading}
+            placeholder="(e.g. 1111 / rice)"
           />
           <Input
             label="Quantity"
@@ -145,11 +214,13 @@ export const ItemFormModal = ({ isOpen, onClose, item }) => {
             disabled
           />
 
-          <Input
+          <SuggestInput
             label="Units"
             name="units"
             value={formData.units}
-            onChange={handleChange}
+            onChange={setField("units")}
+            suggestions={unitSuggestions}
+            placeholder="NOS, KGS, PCS..."
           />
           <Input
             label="Godown"
