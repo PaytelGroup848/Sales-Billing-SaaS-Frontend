@@ -151,6 +151,11 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
           label: "All Party",
         },
         {
+          to: "/admin/items",
+          icon: Package,
+          label: "Items & Inventory",
+        },
+        {
           to: "/accountant/billing",
           icon: FileText,
           label: "Billing",

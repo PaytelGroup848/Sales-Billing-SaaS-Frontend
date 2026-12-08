@@ -7,7 +7,6 @@ import { Table } from "../../components/ui/Table";
 import { Pagination } from "../../components/ui/Pagination";
 import { SearchInput } from "../../components/ui/SearchInput";
 import { Select } from "../../components/ui/Select";
-import { Badge } from "../../components/ui/Badge";
 import { ConfirmDialog } from "../../components/shared/ConfirmDialog";
 import { CreateClientModal } from "../../features/clients/CreateClientModal";
 import { EditClientModal } from "../../features/clients/EditClientModal";

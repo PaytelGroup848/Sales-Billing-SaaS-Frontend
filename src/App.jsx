@@ -17,6 +17,7 @@ import { ClientsWithoutBills } from "./pages/superadmin/ClientsWithoutBills.jsx"
 import { ProformaInvoice } from "./pages/superadmin/ProformaInvoice.jsx";
 
 import { LostClients } from "./pages/LostClients.jsx";
+import { Items } from "./pages/items/Items.jsx";
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { user, isLoading } = useAuth();
@@ -172,6 +173,22 @@ function App() {
         element={
           <ProtectedRoute>
             <AllClients />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/items"
+        element={
+          <ProtectedRoute allowedRoles={["superadmin", "accountant"]}>
+            <Items />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/sales/items"
+        element={
+          <ProtectedRoute allowedRoles={["sales", "superadmin"]}>
+            <Items />
           </ProtectedRoute>
         }
       />
