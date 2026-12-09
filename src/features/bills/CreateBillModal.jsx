@@ -63,7 +63,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
   const debouncedClientSearch = useDebounce(clientSearch, 300);
   const debouncedItemSearch = useDebounce(itemSearch, 300);
 
-  /* ------------------------------- Queries ------------------------------- */
+
   const { data: clientsData } = useQuery({
     queryKey: ["clients", { search: debouncedClientSearch, allClients: true }],
     queryFn: () =>
@@ -211,6 +211,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
         hsnCode: item.hsnCode || "",
         units: item.units || "",
         quantity: 1,
+        maxStock: item.quantity ?? 0,
         rate: item.rate ?? 0,
         taxRate: item.taxRate ?? 0,
         typeOfSupply: item.typeOfSupply || "Goods",
@@ -243,27 +244,38 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
 
   const totals = computeBillTotals(lines, gstType);
 
-  /* ------------------------------- Submit ------------------------------- */
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!selectedClient?._id) {
-      return toast.error("Please select a party");
-    }
+    // 1. Basic checks
+    if (!selectedClient?._id) return toast.error("Please select a party");
     const validLines = lines.filter((line) => line.itemName);
-    if (!validLines.length) {
-      return toast.error("Please add at least one item");
-    }
+    if (!validLines.length) return toast.error("Please add at least one item");
+
+    // 2. Quantity > 0 check
     if (validLines.some((line) => Number(line.quantity) <= 0)) {
-      return toast.error("Quantity must be greater than zero");
-    }
-    if (!billingDate) {
-      return toast.error("Billing date is required");
+      return toast.error("Quantity must be greater than 0");
     }
 
+    // 3. Stock limit check
+    const overStockedLine = validLines.find(
+      (line) =>
+        line.maxStock !== undefined && Number(line.quantity) > line.maxStock,
+    );
+    if (overStockedLine) {
+      return toast.error(
+        `Cannot bill ${overStockedLine.quantity} ${overStockedLine.units || "units"} of "${overStockedLine.itemName}". Only ${overStockedLine.maxStock} in stock.`,
+      );
+    }
+
+    // 4. Date check
+    if (!billingDate) return toast.error("Billing date is required");
+
+    // 5. Prepare payload
     const itemsWithAmount = validLines.map((line) => {
       const qty = Number(line.quantity) || 0;
       const rate = Number(line.rate) || 0;
+      const lineAmount = +(qty * rate).toFixed(2);
       return {
         item: line.item,
         itemName: line.itemName,
@@ -271,14 +283,15 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
         units: line.units,
         quantity: qty,
         rate,
-        amount: +(qty * rate).toFixed(2),
+        amount: lineAmount,
         taxRate: Number(line.taxRate) || 0,
         typeOfSupply: line.typeOfSupply,
         customFields: line.customFields,
       };
     });
+
     const totalAmount = +itemsWithAmount
-      .reduce((s, l) => s + l.amount, 0)
+      .reduce((sum, l) => sum + l.amount, 0)
       .toFixed(2);
 
     mutation.mutate({
@@ -290,7 +303,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
       bankId: effectiveBankId || undefined,
       billingDate,
       renewalDate: renewalDate || undefined,
-      remark,
+      remark, // Create Bill me direct remark jata hai
     });
   };
 
@@ -324,9 +337,9 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                   <button
                     type="button"
                     onClick={() => setShowNewParty((v) => !v)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-700"
                   >
-                    <UserPlus className="w-3.5 h-3.5" />
+                    <UserPlus className="w-4 h-4" />
                     {showNewParty ? "Cancel" : "Create Party"}
                   </button>
                 )}
@@ -513,11 +526,19 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                             }}
                             className="w-full border-b border-gray-100 px-4 py-2 text-left text-sm last:border-0 hover:bg-gray-50"
                           >
-                            <div className="font-medium text-gray-800">
-                              {item.itemName}
+                            <div className="flex justify-between items-center">
+                              <div className="font-medium text-gray-800">
+                                {item.itemName}
+                              </div>
+                              {/* 👇 NAYA: Available Stock show karo */}
+                              <div
+                                className={`text-xs font-semibold px-2 py-0.5 rounded-full ${item.quantity > 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}
+                              >
+                                Stock: {item.quantity} {item.units || "PCS"}
+                              </div>
                             </div>
-                            <div className="text-xs text-gray-500">
-                              {formatCurrency(item.rate)} • Qty {item.quantity}
+                            <div className="text-xs text-gray-500 mt-0.5">
+                              {formatCurrency(item.rate)}
                               {item.hsnCode ? ` • HSN ${item.hsnCode}` : ""}
                             </div>
                           </button>
@@ -612,21 +633,47 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                           <input
                             type="number"
                             min="0"
-                            step="0.01"
+                            step="any"
+                            max={
+                              line.maxStock !== undefined
+                                ? line.maxStock
+                                : undefined
+                            }
                             value={line.quantity}
                             onChange={(e) =>
                               updateLine(line.rowId, {
                                 quantity: e.target.value,
                               })
                             }
-                            className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                            className={`w-full rounded-md border px-2 py-1.5 text-sm outline-none transition-colors
+      ${
+        Number(line.quantity) <= 0
+          ? "border-rose-500 focus:ring-2 focus:ring-rose-500/20 bg-rose-50 text-rose-700"
+          : line.maxStock !== undefined && Number(line.quantity) > line.maxStock
+            ? "border-rose-500 focus:ring-2 focus:ring-rose-500/20 bg-rose-50 text-rose-700"
+            : "border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+      }
+    `}
                           />
+
+                          {/* 👇 NAYA: Error message */}
+                          {Number(line.quantity) <= 0 && (
+                            <p className="mt-1 text-[10px] font-medium text-rose-500">
+                              Quantity must be &gt; 0
+                            </p>
+                          )}
+                          {line.maxStock !== undefined &&
+                            Number(line.quantity) > line.maxStock && (
+                              <p className="mt-1 text-[10px] font-medium text-rose-500">
+                                Only {line.maxStock} available
+                              </p>
+                            )}
                         </td>
                         <td className="px-3 py-3">
                           <input
                             type="number"
                             min="0"
-                            step="0.01"
+                            step="any"
                             value={line.rate}
                             onChange={(e) =>
                               updateLine(line.rowId, { rate: e.target.value })
@@ -638,7 +685,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                           <input
                             type="number"
                             min="0"
-                            step="0.01"
+                            step="any"
                             value={line.taxRate}
                             onChange={(e) =>
                               updateLine(line.rowId, {

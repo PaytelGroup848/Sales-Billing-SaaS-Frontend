@@ -82,11 +82,6 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
           icon: Package,
           label: "Items & Inventory",
         },
-        {
-          to: "/admin/clients-without-bills",
-          icon: AlertTriangle,
-          label: "Parties Without Bills",
-        },
 
         {
           to: "/admin/bills",
@@ -98,6 +93,12 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
           icon: ScrollText,
           label: "Proforma Invoice",
         },
+        {
+          to: "/admin/clients-without-bills",
+          icon: AlertTriangle,
+          label: "Parties Without Bills",
+        },
+
         {
           to: "/billing-renewal",
           icon: CloudSync,

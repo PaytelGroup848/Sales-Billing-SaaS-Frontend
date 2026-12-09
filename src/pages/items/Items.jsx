@@ -1,6 +1,13 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Edit, Trash2, Eye, History, SlidersHorizontal } from "lucide-react";
+import {
+  Plus,
+  Edit,
+  Trash2,
+  Eye,
+  History,
+  SlidersHorizontal,
+} from "lucide-react";
 import { Layout } from "../../components/layout/Layout";
 import { Button } from "../../components/ui/Button";
 import { Table } from "../../components/ui/Table";
@@ -66,7 +73,11 @@ export const Items = () => {
     { key: "hsnCode", label: "HSN Code", render: (row) => row.hsnCode || "—" },
     { key: "quantity", label: "Quantity" },
     { key: "rate", label: "Rate", render: (row) => formatCurrency(row.rate) },
-    { key: "value", label: "Value", render: (row) => formatCurrency(row.value) },
+    {
+      key: "value",
+      label: "Value",
+      render: (row) => formatCurrency(row.value),
+    },
     { key: "units", label: "Units", render: (row) => row.units || "—" },
     { key: "godown", label: "Godown", render: (row) => row.godown || "—" },
     {
@@ -74,11 +85,7 @@ export const Items = () => {
       label: "Tax Rate",
       render: (row) => `${row.taxType || "GST"} ${row.taxRate ?? 0}%`,
     },
-    {
-      key: "typeOfSupply",
-      label: "Type Of Supply",
-      render: (row) => row.typeOfSupply || "Goods",
-    },
+
     {
       key: "actions",
       label: "Actions",
@@ -117,7 +124,7 @@ export const Items = () => {
               setIsHistoryModalOpen(true);
             }}
           >
-            <History className="w-4 h-4" />
+            <History className="w-4 h-4 text-green-700" />
           </Button>
           {canDelete && (
             <Button
@@ -142,10 +149,7 @@ export const Items = () => {
       <div className="bg-white rounded-xl shadow-sm">
         <div className="p-6 border-b border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="w-full sm:w-72">
-            <SearchInput
-              placeholder="Search items..."
-              onChange={setSearch}
-            />
+            <SearchInput placeholder="Search items..." onChange={setSearch} />
           </div>
           {canCreate && (
             <div className="flex items-center gap-3">

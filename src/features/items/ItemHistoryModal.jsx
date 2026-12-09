@@ -1,5 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { PackagePlus, PencilLine, ArrowRight, UserCog } from "lucide-react";
+import {
+  PackagePlus,
+  PencilLine,
+  ArrowRight,
+  UserCog,
+  FileText,
+} from "lucide-react"; // 👈 FileText import kiya
 import { Modal } from "../../components/ui/Modal";
 import { Spinner } from "../../components/ui/Spinner";
 import { getItemHistory } from "../../api/items.api";
@@ -74,7 +80,15 @@ export const ItemHistoryModal = ({ isOpen, onClose, item }) => {
                     </span>
                   </div>
 
-                  <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-gray-500">
+                  {/* 👇 NAYA: Reason Badge */}
+                  {!isCreated && entry.reason && (
+                    <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 border border-blue-100">
+                      <FileText className="h-3.5 w-3.5" />
+                      {entry.reason}
+                    </div>
+                  )}
+
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-500">
                     <span className="inline-flex items-center gap-1">
                       <UserCog className="h-3.5 w-3.5 text-gray-400" />
                       {entry.performedByName || "Unknown"}

@@ -187,12 +187,7 @@ export const Billing = () => {
                   onChange={(e) => setStatus(e.target.value)}
                   className="w-full sm:w-48"
                 />
-                <Select
-                  options={[{ value: "", label: "All Services" }, ...SERVICES]}
-                  value={service}
-                  onChange={(e) => setService(e.target.value)}
-                  className="w-full sm:w-48"
-                />
+               
               </div>
               <Button
                 onClick={() => setIsCreateModalOpen(true)}

@@ -240,7 +240,7 @@ export const ItemFormModal = ({ isOpen, onClose, item, onCreated }) => {
             name="quantity"
             type="number"
             min="0"
-            step="0.01"
+            step="any"
             value={formData.quantity}
             onChange={handleChange}
           />
@@ -249,7 +249,7 @@ export const ItemFormModal = ({ isOpen, onClose, item, onCreated }) => {
             name="rate"
             type="number"
             min="0"
-            step="0.01"
+            step="any"
             value={formData.rate}
             onChange={handleChange}
           />
@@ -318,7 +318,7 @@ export const ItemFormModal = ({ isOpen, onClose, item, onCreated }) => {
                 name="taxRate"
                 type="number"
                 min="0"
-                step="0.01"
+                step="any"
                 value={formData.taxRate}
                 onChange={handleChange}
                 placeholder="0"

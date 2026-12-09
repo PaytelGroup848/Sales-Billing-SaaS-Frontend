@@ -282,7 +282,9 @@ export const AllBills = () => {
       key: "amount",
       label: "Amount ",
       render: (row) => {
-        {console.log("this is my raw", row)}
+        {
+          console.log("this is my raw", row);
+        }
         const amount = Number(row.amount || 0);
         return formatCurrency(row?.totals?.totalAmount);
       },
@@ -409,13 +411,6 @@ export const AllBills = () => {
               />
 
               <Select
-                options={[{ value: "", label: "All Services" }, ...SERVICES]}
-                value={service}
-                onChange={(e) => setService(e.target.value)}
-                className="w-full sm:w-48"
-              />
-
-              <Select
                 options={[
                   { value: "", label: "All Sales Persons" },
                   ...salesPersons.map((p) => ({
@@ -427,6 +422,28 @@ export const AllBills = () => {
                 onChange={(e) => setSalesPerson(e.target.value)}
                 className="w-full sm:w-56"
               />
+
+              {/* Create Bill + Export Excel */}
+              <div className="flex items-center gap-3 shrink-0">
+                <Button onClick={() => setIsCreateBillModalOpen(true)}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create Bill
+                </Button>
+
+                <Button
+                  onClick={handleExportExcel}
+                  disabled={isExporting || isLoading}
+                  variant="secondary"
+                  className="border border-green-300 hover:bg-green-50 text-green-700"
+                >
+                  <FileSpreadsheet
+                    className={`w-4 h-4 mr-2 ${
+                      isExporting ? "animate-pulse" : ""
+                    }`}
+                  />
+                  {isExporting ? "Exporting..." : "Export Excel"}
+                </Button>
+              </div>
             </div>
 
             {/* Row 2: Billing Date Filter + Export Excel */}
@@ -460,28 +477,6 @@ export const AllBills = () => {
                     Clear
                   </Button>
                 )}
-              </div>
-
-              {/* Create Bill + Export Excel */}
-              <div className="flex items-center gap-3 shrink-0">
-                <Button onClick={() => setIsCreateBillModalOpen(true)}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Bill
-                </Button>
-
-                <Button
-                  onClick={handleExportExcel}
-                  disabled={isExporting || isLoading}
-                  variant="secondary"
-                  className="border border-green-300 hover:bg-green-50 text-green-700"
-                >
-                  <FileSpreadsheet
-                    className={`w-4 h-4 mr-2 ${
-                      isExporting ? "animate-pulse" : ""
-                    }`}
-                  />
-                  {isExporting ? "Exporting..." : "Export Excel"}
-                </Button>
               </div>
             </div>
 

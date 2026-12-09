@@ -481,15 +481,13 @@ export const EditClientModal = ({ isOpen, onClose, client }) => {
             </label>
 
             <div className="flex h-[42px] min-w-0 overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm transition-all focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20">
-             
-
               {/* Amount */}
               <input
                 id="openingBalance"
                 name="openingBalance"
                 type="number"
                 min="0"
-                step="0.01"
+                step="any"
                 value={formData.openingBalance}
                 onChange={handleChange}
                 className="min-w-0 flex-1 border-0 bg-transparent px-3 text-sm text-gray-900 outline-none focus:ring-0"
