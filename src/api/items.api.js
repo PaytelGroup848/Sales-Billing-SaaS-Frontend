@@ -12,6 +12,16 @@ export const deleteItem = (id) =>
 export const getItemHistory = (id) =>
   api.get(`/items/${id}/history`).then((r) => r.data.data);
 
+/* Global custom field definitions (e.g. IMEI) */
+export const getItemFields = () =>
+  api.get("/items/fields").then((r) => r.data.data);
+export const createItemField = (data) =>
+  api.post("/items/fields", data).then((r) => r.data.data);
+export const updateItemField = (id, data) =>
+  api.put(`/items/fields/${id}`, data).then((r) => r.data.data);
+export const deleteItemField = (id) =>
+  api.delete(`/items/fields/${id}`).then((r) => r.data.data);
+
 export const searchHsn = async (q) => {
   const res = await api.get("/hsn/search", { params: { q } });
   return res.data.data;

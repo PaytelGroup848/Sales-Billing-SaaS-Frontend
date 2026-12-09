@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Edit, Trash2, Eye, History } from "lucide-react";
+import { Plus, Edit, Trash2, Eye, History, SlidersHorizontal } from "lucide-react";
 import { Layout } from "../../components/layout/Layout";
 import { Button } from "../../components/ui/Button";
 import { Table } from "../../components/ui/Table";
@@ -10,6 +10,7 @@ import { ConfirmDialog } from "../../components/shared/ConfirmDialog";
 import { ItemFormModal } from "../../features/items/ItemFormModal";
 import { ViewItemModal } from "../../features/items/ViewItemModal";
 import { ItemHistoryModal } from "../../features/items/ItemHistoryModal";
+import { ItemFieldsModal } from "../../features/items/ItemFieldsModal";
 import { getItems, deleteItem } from "../../api/items.api";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { usePagination } from "../../hooks/usePagination";
@@ -22,6 +23,7 @@ export const Items = () => {
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
+  const [isFieldsModalOpen, setIsFieldsModalOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [viewingItem, setViewingItem] = useState(null);
@@ -146,15 +148,24 @@ export const Items = () => {
             />
           </div>
           {canCreate && (
-            <Button
-              onClick={() => {
-                setEditingItem(null);
-                setIsFormModalOpen(true);
-              }}
-            >
-              <Plus className="w-4 h-4" />
-              Add Item
-            </Button>
+            <div className="flex items-center gap-3">
+              <Button
+                variant="secondary"
+                onClick={() => setIsFieldsModalOpen(true)}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                Manage Fields
+              </Button>
+              <Button
+                onClick={() => {
+                  setEditingItem(null);
+                  setIsFormModalOpen(true);
+                }}
+              >
+                <Plus className="w-4 h-4" />
+                Add Item
+              </Button>
+            </div>
           )}
         </div>
 
@@ -195,6 +206,11 @@ export const Items = () => {
           setHistoryItem(null);
         }}
         item={historyItem}
+      />
+
+      <ItemFieldsModal
+        isOpen={isFieldsModalOpen}
+        onClose={() => setIsFieldsModalOpen(false)}
       />
 
       <ConfirmDialog

@@ -99,6 +99,26 @@ export const ViewItemModal = ({ isOpen, onClose, item }) => {
             value={item.createdAt ? formatDate(item.createdAt) : null}
           />
         </div>
+
+        {/* Global custom fields (e.g. IMEI) */}
+        {item.customFields?.filter((f) => f.value)?.length > 0 && (
+          <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+            <p className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+              Additional Fields
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+              {item.customFields
+                .filter((f) => f.value)
+                .map((field) => (
+                  <DetailItem
+                    key={field.key}
+                    label={field.label}
+                    value={field.value}
+                  />
+                ))}
+            </div>
+          </div>
+        )}
       </div>
     </Modal>
   );

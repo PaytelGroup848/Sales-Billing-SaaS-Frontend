@@ -20,6 +20,7 @@ export const Modal = ({ isOpen, onClose, title, children, size = "md" }) => {
     lg: "max-w-4xl",
     xl: "max-w-6xl",
     xxl: "max-w-[80vw]",
+    full: "max-w-[90vw]",
   };
 
   if (!isOpen) return null;

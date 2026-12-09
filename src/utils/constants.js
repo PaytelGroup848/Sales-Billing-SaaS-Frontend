@@ -144,6 +144,54 @@ export const DEFAULT_SPECS = {
   FAIRWOOD: ["Quantity", "Amount", "Billing date", "Renewal date"],
 };
 
+// GST types the user can pick on a bill (auto-selected but editable).
+export const GST_TYPES = [
+  { value: "igst", label: "IGST" },
+  { value: "cgst_sgst", label: "SGST + CGST" },
+  { value: "vat", label: "VAT" },
+  { value: "none", label: "No GST" },
+];
+
+// Auto GST type: match the seller company's state code / GSTIN first 2 digits
+// against the party's state code / GSTIN first 2 digits.
+// Same state -> CGST + SGST (intra-state); otherwise IGST (inter-state).
+// Falls back to IGST when either side is unknown.
+export const resolveGstType = (company, client) => {
+  const sellerCode = String(
+    company?.stateCode || company?.gstin?.slice(0, 2) || "",
+  ).trim();
+  const buyerCode = String(
+    client?.stateCode || client?.gstNumber?.slice(0, 2) || "",
+  ).trim();
+
+  if (!sellerCode || !buyerCode) return "igst";
+  return sellerCode === buyerCode ? "cgst_sgst" : "igst";
+};
+
+// Bill totals from line items. Each line's taxRate drives the tax amount
+// (fallback 18%). Line amount falls back to quantity x rate when the caller
+// hasn't pre-computed an `amount`. Returns taxable, tax and grand total.
+export const computeBillTotals = (lines, gstType) => {
+  const list = Array.isArray(lines) ? lines : [];
+  const rateOf = (line) =>
+    Number(line.taxRate) > 0 ? Number(line.taxRate) : 18;
+  const amountOf = (line) =>
+    Number(line.amount) ||
+    Number(line.quantity || 0) * Number(line.rate || 0);
+
+  const taxable = list.reduce((sum, line) => sum + amountOf(line), 0);
+  const tax = list.reduce((sum, line) => {
+    if (gstType === "none") return sum;
+    return sum + (amountOf(line) * rateOf(line)) / 100;
+  }, 0);
+
+  return {
+    taxable: Number(taxable.toFixed(2)),
+    tax: Number(tax.toFixed(2)),
+    total: Number((taxable + tax).toFixed(2)),
+  };
+};
+
 export const ROLE_LABELS = {
   superadmin: "Super Admin",
   sales: "Sales",

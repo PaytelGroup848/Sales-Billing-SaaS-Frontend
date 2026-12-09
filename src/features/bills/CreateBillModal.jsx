@@ -1,49 +1,190 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
-import { Modal } from "../../components/ui/Modal";
-import { Input } from "../../components/ui/Input";
-import { Button } from "../../components/ui/Button";
-import { Select } from "../../components/ui/Select";
-import { getClients } from "../../api/clients.api";
+import {
+  Plus,
+  Trash2,
+  UserPlus,
+  SlidersHorizontal,
+  PackagePlus,
+  Search,
+  Check,
+} from "lucide-react";
+
+import { ItemFormModal } from "../items/ItemFormModal";
+import { ItemFieldsModal } from "../items/ItemFieldsModal";
+import { getClients, createClient } from "../../api/clients.api";
+import { getCompanies, getBanks } from "../../api/company.api";
+import { getItems, getItemFields } from "../../api/items.api";
 import { createBill } from "../../api/bills.api";
-import { DEFAULT_SPECS, SERVICES, getBillTax } from "../../utils/constants";
-import { useCompany } from "../../hooks/useCompany";
+import {
+  GST_TYPES,
+  resolveGstType,
+  computeBillTotals,
+} from "../../utils/constants";
+import { useAuth } from "../../context/AuthContext.jsx";
+import { useDebounce } from "../../hooks/useDebounce";
+import { formatCurrency } from "../../utils/formatters";
 import toast from "react-hot-toast";
+import { Modal } from "../../components/ui/Modal.jsx";
+import { Button } from "../../components/ui/Button.jsx";
+import { Select } from "../../components/ui/Select.jsx";
+import { Spinner } from "../../components/ui/Spinner.jsx";
+import { Input } from "../../components/ui/Input.jsx";
+
+/* Aaj ki local date YYYY-MM-DD me (billing date default) */
+const todayStr = () => new Date().toLocaleDateString("en-CA");
 
 export const CreateBillModal = ({ isOpen, onClose }) => {
   const queryClient = useQueryClient();
-  const { data: company } = useCompany();
-  const [step, setStep] = useState(1);
-  const [clientId, setClientId] = useState("");
-  const [service, setService] = useState("");
+  const { user } = useAuth();
+  const canManageItems = user?.role === "superadmin" || user?.role === "sales";
+
+  /* ---------------------------- Form state ---------------------------- */
   const [clientSearch, setClientSearch] = useState("");
-  const [specifications, setSpecifications] = useState([]);
-  const [billingDate, setBillingDate] = useState("");
+  const [selectedClient, setSelectedClient] = useState(null);
+  const [showNewParty, setShowNewParty] = useState(false);
+  const [newPartyName, setNewPartyName] = useState("");
+
+  const [companyId, setCompanyId] = useState("");
+  const [bankId, setBankId] = useState("");
+
+  const [billingDate, setBillingDate] = useState(todayStr());
   const [renewalDate, setRenewalDate] = useState("");
-  const [amount, setAmount] = useState("");
+  const [gstType, setGstType] = useState("igst");
+
+  const [lines, setLines] = useState([]);
+  const [itemSearch, setItemSearch] = useState("");
+  const [itemDropdownOpen, setItemDropdownOpen] = useState(false);
   const [remark, setRemark] = useState("");
 
+  const [isItemFormOpen, setIsItemFormOpen] = useState(false);
+  const [isFieldsModalOpen, setIsFieldsModalOpen] = useState(false);
+
+  const debouncedClientSearch = useDebounce(clientSearch, 300);
+  const debouncedItemSearch = useDebounce(itemSearch, 300);
+
+  /* ------------------------------- Queries ------------------------------- */
   const { data: clientsData } = useQuery({
-    queryKey: ["clients", { search: clientSearch, allClients: true }],
-    queryFn: () => getClients({ search: clientSearch, limit: 50, allClients: true }),
+    queryKey: ["clients", { search: debouncedClientSearch, allClients: true }],
+    queryFn: () =>
+      getClients({
+        search: debouncedClientSearch,
+        limit: 50,
+        allClients: true,
+      }),
+    enabled: isOpen,
+  });
+  const clientOptions = clientsData?.clients || [];
+
+  const { data: companies = [] } = useQuery({
+    queryKey: ["companies"],
+    queryFn: getCompanies,
     enabled: isOpen,
   });
 
+  const defaultCompanyId = useMemo(() => {
+    const def = companies.find((c) => c.isDefault) || companies[0];
+    return def?._id || "";
+  }, [companies]);
+  const effectiveCompanyId = companyId || defaultCompanyId;
+  const selectedCompany = companies.find((c) => c._id === effectiveCompanyId);
+
+  const { data: banks = [] } = useQuery({
+    queryKey: ["banks", effectiveCompanyId],
+    queryFn: () => getBanks(effectiveCompanyId),
+    enabled: isOpen && Boolean(effectiveCompanyId),
+  });
+
+  const defaultBankId = useMemo(() => {
+    const def = banks.find((b) => b.isDefault) || banks[0];
+    return def?._id || "";
+  }, [banks]);
+  const effectiveBankId = bankId || defaultBankId;
+
+  const { data: itemFields = [] } = useQuery({
+    queryKey: ["item-fields"],
+    queryFn: getItemFields,
+    enabled: isOpen,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const { data: itemsData, isFetching: itemsLoading } = useQuery({
+    queryKey: ["items", "picker", { search: debouncedItemSearch }],
+    queryFn: () => getItems({ search: debouncedItemSearch, limit: 20 }),
+    enabled: isOpen,
+  });
+  const itemOptions = itemsData?.items || [];
+
   useEffect(() => {
-    if (service && DEFAULT_SPECS[service]) {
-      setSpecifications(
-        DEFAULT_SPECS[service].map((key) => ({ key, value: "" })),
-      );
-    }
-  }, [service]);
+    if (!isOpen) return;
+    setClientSearch("");
+    setSelectedClient(null);
+    setShowNewParty(false);
+    setNewPartyName("");
+    setCompanyId("");
+    setBankId("");
+    setBillingDate(todayStr());
+    setRenewalDate("");
+    setGstType("igst");
+    setLines([]);
+    setItemSearch("");
+    setRemark("");
+  }, [isOpen]);
+
+  /* Company badalte hi bank selection reset — naye company ka default bank aayega */
+  useEffect(() => {
+    setBankId("");
+  }, [effectiveCompanyId]);
+
+  /* GST type auto: company vs party ke state code / GSTIN first 2 digits se */
+  useEffect(() => {
+    if (!isOpen || !selectedClient || !selectedCompany) return;
+    setGstType(resolveGstType(selectedCompany, selectedClient));
+  }, [isOpen, selectedClient, selectedCompany]);
+
+  /* Naya global field (e.g. IMEI) add hone par lines me bhi dikhao */
+  useEffect(() => {
+    if (!isOpen) return;
+    setLines((prev) =>
+      prev.map((line) => {
+        const existing = new Map(
+          (line.customFields || []).map((f) => [f.key, f.value]),
+        );
+        return {
+          ...line,
+          customFields: itemFields.map((f) => ({
+            key: f.key,
+            label: f.label,
+            value: existing.get(f.key) ?? "",
+          })),
+        };
+      }),
+    );
+  }, [isOpen, itemFields]);
+
+  /* ------------------------------- Mutations ------------------------------- */
+  const createPartyMutation = useMutation({
+    mutationFn: (name) =>
+      createClient({ representativeName: name, partyType: "Customer" }),
+    onSuccess: (created) => {
+      toast.success("Party created successfully!");
+      queryClient.invalidateQueries(["clients"]);
+      setSelectedClient(created);
+      setShowNewParty(false);
+      setNewPartyName("");
+      setClientSearch("");
+    },
+    onError: (error) =>
+      toast.error(error.response?.data?.message || "Failed to create party"),
+  });
 
   const mutation = useMutation({
     mutationFn: createBill,
     onSuccess: () => {
       toast.success("Bill created successfully!");
       queryClient.invalidateQueries(["bills"]);
-      resetForm();
+      queryClient.invalidateQueries(["items"]);
+      queryClient.invalidateQueries(["clients"]);
       onClose();
     },
     onError: (error) => {
@@ -51,267 +192,544 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
     },
   });
 
-  const resetForm = () => {
-    setStep(1);
-    setClientId("");
-    setService("");
-    setClientSearch("");
-    setSpecifications([]);
-    setBillingDate("");
-    setRenewalDate("");
-    setAmount("");
-    setRemark("");
+  /* ------------------------------- Line items ------------------------------- */
+  const buildCustomFields = (item) =>
+    itemFields.map((field) => ({
+      key: field.key,
+      label: field.label,
+      value:
+        item?.customFields?.find((cf) => cf.key === field.key)?.value || "",
+    }));
+
+  const addItemToLines = (item) => {
+    setLines((prev) => [
+      ...prev,
+      {
+        rowId: `${item._id}-${Date.now()}`,
+        item: item._id,
+        itemName: item.itemName,
+        hsnCode: item.hsnCode || "",
+        units: item.units || "",
+        quantity: 1,
+        rate: item.rate ?? 0,
+        taxRate: item.taxRate ?? 0,
+        typeOfSupply: item.typeOfSupply || "Goods",
+        customFields: buildCustomFields(item),
+      },
+    ]);
   };
 
-  const handleSpecChange = (index, field, value) => {
-    const newSpecs = [...specifications];
-    newSpecs[index][field] = value;
-    setSpecifications(newSpecs);
-  };
+  const updateLine = (rowId, patch) =>
+    setLines((prev) =>
+      prev.map((line) => (line.rowId === rowId ? { ...line, ...patch } : line)),
+    );
 
-  const addSpec = () => {
-    setSpecifications([...specifications, { key: "", value: "" }]);
-  };
+  const updateLineCustomField = (rowId, key, value) =>
+    setLines((prev) =>
+      prev.map((line) =>
+        line.rowId === rowId
+          ? {
+              ...line,
+              customFields: line.customFields.map((f) =>
+                f.key === key ? { ...f, value } : f,
+              ),
+            }
+          : line,
+      ),
+    );
 
-  const removeSpec = (index) => {
-    setSpecifications(specifications.filter((_, i) => i !== index));
-  };
+  const removeLine = (rowId) =>
+    setLines((prev) => prev.filter((line) => line.rowId !== rowId));
 
+  const totals = computeBillTotals(lines, gstType);
+
+  /* ------------------------------- Submit ------------------------------- */
   const handleSubmit = (e) => {
     e.preventDefault();
+
+    if (!selectedClient?._id) {
+      return toast.error("Please select a party");
+    }
+    const validLines = lines.filter((line) => line.itemName);
+    if (!validLines.length) {
+      return toast.error("Please add at least one item");
+    }
+    if (validLines.some((line) => Number(line.quantity) <= 0)) {
+      return toast.error("Quantity must be greater than zero");
+    }
+    if (!billingDate) {
+      return toast.error("Billing date is required");
+    }
+
     mutation.mutate({
-      clientId,
-      service,
-      specifications,
+      clientId: selectedClient._id,
+      items: validLines.map((line) => ({
+        item: line.item,
+        itemName: line.itemName,
+        hsnCode: line.hsnCode,
+        units: line.units,
+        quantity: Number(line.quantity) || 0,
+        rate: Number(line.rate) || 0,
+        taxRate: Number(line.taxRate) || 0,
+        typeOfSupply: line.typeOfSupply,
+        customFields: line.customFields,
+      })),
+      gstType,
+      companyId: effectiveCompanyId || undefined,
+      bankId: effectiveBankId || undefined,
       billingDate,
-      renewalDate,
-      amount: parseFloat(amount),
+      renewalDate: renewalDate || undefined,
       remark,
     });
   };
 
-  const selectedClient = clientsData?.clients?.find((c) => c._id === clientId);
-  const selectedService = SERVICES.find((s) => s.value === service);
+  const partyName = (client) =>
+    client?.companyName || client?.representativeName || "Unnamed Party";
 
-  const tax = getBillTax(selectedClient, amount, company?.stateCode);
-  const amountWithGSTLabel =
-    tax.taxType === "none"
-      ? "Amount (No GST)"
-      : tax.taxType === "cgst_sgst"
-        ? "Amount with CGST+SGST (9%+9%)"
-        : "Amount with IGST (18%)";
+  const companyOptions = companies.map((c) => ({
+    value: c._id,
+    label: c.name,
+  }));
+  const bankOptions = banks.map((b) => ({
+    value: b._id,
+    label: b.bankName
+      ? `${b.bankName}${b.accountNumber ? ` • ${b.accountNumber}` : ""}`
+      : b.accountNumber || "Bank Account",
+  }));
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Create Bill" size="xl">
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {step === 1 && (
-          <div className="space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Select Party
-              </label>
-              <div className="space-y-2">
-                <Input
-                  placeholder="Search clients..."
-                  value={clientSearch}
-                  onChange={(e) => setClientSearch(e.target.value)}
-                />
-                <div className="max-h-40 overflow-y-auto border border-gray-200 rounded-lg">
-                  {clientsData?.clients?.map((client) => (
-                    <button
-                      key={client._id}
-                      type="button"
-                      onClick={() => setClientId(client._id)}
-                      className={`
-                        w-full text-left px-4 py-2 text-sm border-b border-gray-100 last:border-0
-                        ${
-                          client._id === clientId
-                            ? "bg-indigo-50 text-indigo-700"
-                            : "hover:bg-gray-50"
-                        }
-                      `}
-                    >
-                      <div className="font-medium">{client.companyName}</div>
-                      <div className="text-xs text-gray-500">
-                        {client.representativeName} - {client.phone}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Select Service
-              </label>
-              <div className="grid grid-cols-3 gap-3">
-                {SERVICES.map((s) => (
+    <Modal isOpen={isOpen} onClose={onClose} title="Create Bill" size="full">
+      <>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* ---------- Top row: Party | Company & Bank | Dates & GST ---------- */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Party */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-semibold text-gray-700">
+                  Party <span className="text-red-500">*</span>
+                </label>
+                {canManageItems && (
                   <button
-                    key={s.value}
                     type="button"
-                    onClick={() => setService(s.value)}
-                    className={`
-                      p-4 border-2 rounded-lg text-center transition-colors
-                      ${
-                        service === s.value
-                          ? "border-indigo-600 bg-indigo-50 text-indigo-700"
-                          : "border-gray-200 hover:border-gray-300"
-                      }
-                    `}
+                    onClick={() => setShowNewParty((v) => !v)}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700"
                   >
-                    {s.label}
+                    <UserPlus className="w-3.5 h-3.5" />
+                    {showNewParty ? "Cancel" : "Create Party"}
                   </button>
-                ))}
+                )}
               </div>
-            </div>
 
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                onClick={() => setStep(2)}
-                disabled={!clientId || !service}
-              >
-                Next
-                <ChevronRight className="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="space-y-6">
-            <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <span className="text-gray-500">Party:</span>
-                  <span className="ml-2 font-medium">
-                    {selectedClient?.companyName}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-gray-500">Service:</span>
-                  <span className="ml-2 font-medium">
-                    {selectedService?.label}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Specifications
-              </label>
-              <div className="space-y-2">
-                {specifications.map((spec, index) => (
-                  <div key={index} className="flex gap-2">
-                    <Input
-                      placeholder="Key"
-                      value={spec.key}
-                      onChange={(e) =>
-                        handleSpecChange(index, "key", e.target.value)
+              {showNewParty ? (
+                <div className="flex items-end gap-2 rounded-lg border border-indigo-200 bg-indigo-50/50 p-3">
+                  <Input
+                    label="Party Name"
+                    value={newPartyName}
+                    onChange={(e) => setNewPartyName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        const name = newPartyName.trim();
+                        if (name) createPartyMutation.mutate(name);
                       }
-                      className="flex-1"
+                    }}
+                    placeholder="Enter party name"
+                    className="flex-1"
+                    autoFocus
+                  />
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      const name = newPartyName.trim();
+                      if (!name) return toast.error("Party name is required");
+                      createPartyMutation.mutate(name);
+                    }}
+                    disabled={createPartyMutation.isPending}
+                  >
+                    <Check className="w-4 h-4" />
+                    Add
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                    <input
+                      value={clientSearch}
+                      onChange={(e) => setClientSearch(e.target.value)}
+                      placeholder="Search party..."
+                      className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
                     />
-                    <Input
-                      placeholder="Value"
-                      value={spec.value}
-                      onChange={(e) =>
-                        handleSpecChange(index, "value", e.target.value)
-                      }
-                      className="flex-1"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="text-red-500 cursor-pointer"
-                      size="sm"
-                      onClick={() => removeSpec(index)}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
                   </div>
-                ))}
-                <Button type="button" variant="secondary" onClick={addSpec}>
-                  <Plus className="w-4 h-4" />
-                  Add Row
-                </Button>
-              </div>
+                  <div className="max-h-56 overflow-y-auto rounded-lg border border-gray-200">
+                    {clientOptions.length === 0 ? (
+                      <p className="px-4 py-6 text-center text-xs text-gray-400">
+                        No parties found.
+                      </p>
+                    ) : (
+                      clientOptions.map((client) => {
+                        const isSelected = selectedClient?._id === client._id;
+                        return (
+                          <button
+                            key={client._id}
+                            type="button"
+                            onClick={() => setSelectedClient(client)}
+                            className={`w-full border-b border-gray-100 px-4 py-2.5 text-left text-sm last:border-0 ${
+                              isSelected
+                                ? "bg-indigo-50 text-indigo-700"
+                                : "hover:bg-gray-50"
+                            }`}
+                          >
+                            <div className="font-medium">
+                              {partyName(client)}
+                            </div>
+                            <div className="text-xs text-gray-500">
+                              {[client.representativeName, client.phone]
+                                .filter(Boolean)
+                                .join(" • ") || "—"}
+                            </div>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </>
+              )}
+
+              {selectedClient && (
+                <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm">
+                  <Check className="w-4 h-4 text-emerald-600" />
+                  <span className="font-medium text-emerald-800">
+                    {partyName(selectedClient)}
+                  </span>
+                </div>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {/* Company & Bank */}
+            <div className="space-y-4">
+              <Select
+                label="Company"
+                options={
+                  companyOptions.length
+                    ? companyOptions
+                    : [{ value: "", label: "No company configured" }]
+                }
+                value={effectiveCompanyId}
+                onChange={(e) => setCompanyId(e.target.value)}
+                disabled={!companyOptions.length}
+              />
+
+              <Select
+                label="Bank Account"
+                options={
+                  bankOptions.length
+                    ? bankOptions
+                    : [{ value: "", label: "No bank account" }]
+                }
+                value={effectiveBankId}
+                onChange={(e) => setBankId(e.target.value)}
+                disabled={!bankOptions.length}
+              />
+
+              {selectedCompany && (
+                <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-500">
+                  {selectedCompany.state || "—"}
+                  {selectedCompany.stateCode
+                    ? ` (Code: ${selectedCompany.stateCode})`
+                    : ""}
+                  {selectedCompany.gstin
+                    ? ` • GSTIN: ${selectedCompany.gstin}`
+                    : ""}
+                </div>
+              )}
+            </div>
+
+            {/* Dates & GST */}
+            <div className="space-y-4">
               <Input
-                label="Billing Date"
+                label="Billing Date *"
                 type="date"
                 value={billingDate}
                 onChange={(e) => setBillingDate(e.target.value)}
-                required
               />
               <Input
-                label="Renewal Date"
-                className="text-red-500 "
+                label="Renewal Date (Optional)"
                 type="date"
                 value={renewalDate}
                 onChange={(e) => setRenewalDate(e.target.value)}
-                required
               />
-              <Input
-                label="Amount (without GST)"
-                type="number"
-                prefix=""
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                required
+              <Select
+                label="GST Type"
+                options={GST_TYPES}
+                value={gstType}
+                onChange={(e) => setGstType(e.target.value)}
               />
-              <Input
-                label={amountWithGSTLabel}
-                type="text"
-                prefix=""
-                value={Math.round(tax.total).toLocaleString("en-IN")}
-                readOnly
-                tabIndex={-1}
-                className="pointer-events-none"
-              />
-            </div>
-
-            {tax.taxType === "cgst_sgst" && (
-              <p className="text-xs text-gray-500">
-                CGST 9%: {Math.round(tax.cgst).toLocaleString("en-IN")} |
-                SGST 9%: {Math.round(tax.sgst).toLocaleString("en-IN")}
-              </p>
-            )}
-            {tax.taxType === "igst" && (
-              <p className="text-xs text-gray-500">
-                IGST 18%:  {Math.round(tax.igst).toLocaleString("en-IN")}
-              </p>
-            )}
-
-            <Input
-              label="Sales Remark (Optional)"
-              as="textarea"
-              rows={2}
-              value={remark}
-              onChange={(e) => setRemark(e.target.value)}
-              placeholder="Add a remark for this bill (optional)"
-            />
-     
-
-            <div className="flex justify-between">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setStep(1)}
-              >
-                <ChevronLeft className="w-4 h-4" />
-                Back
-              </Button>
-              <Button type="submit" disabled={mutation.isPending}>
-                {mutation.isPending ? "Creating..." : "Create Bill"}
-              </Button>
             </div>
           </div>
-        )}
-      </form>
+
+          {/* ---------- Items ---------- */}
+          <div className="rounded-xl border border-gray-200">
+            <div className="flex flex-col gap-3 border-b border-gray-200 p-4 md:flex-row md:items-center md:justify-between">
+              <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
+                <PackagePlus className="w-4 h-4 text-indigo-600" />
+                Items
+              </div>
+
+              <div className="flex flex-1 flex-col gap-2 md:flex-row md:items-center md:justify-end">
+                <div className="relative md:w-72">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                  <input
+                    value={itemSearch}
+                    onChange={(e) => setItemSearch(e.target.value)}
+                    onFocus={() => setItemDropdownOpen(true)}
+                    onBlur={() =>
+                      setTimeout(() => setItemDropdownOpen(false), 150)
+                    }
+                    placeholder="Search items to add..."
+                    className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                  />
+
+                  {itemDropdownOpen && (
+                    <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                      {itemsLoading && itemOptions.length === 0 ? (
+                        <div className="flex justify-center py-6">
+                          <Spinner size="sm" />
+                        </div>
+                      ) : itemOptions.length === 0 ? (
+                        <p className="px-4 py-6 text-center text-xs text-gray-400">
+                          No items found.
+                        </p>
+                      ) : (
+                        itemOptions.map((item) => (
+                          <button
+                            key={item._id}
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              addItemToLines(item);
+                              setItemSearch("");
+                              setItemDropdownOpen(false);
+                            }}
+                            className="w-full border-b border-gray-100 px-4 py-2 text-left text-sm last:border-0 hover:bg-gray-50"
+                          >
+                            <div className="font-medium text-gray-800">
+                              {item.itemName}
+                            </div>
+                            <div className="text-xs text-gray-500">
+                              {formatCurrency(item.rate)} • Qty {item.quantity}
+                              {item.hsnCode ? ` • HSN ${item.hsnCode}` : ""}
+                            </div>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {canManageItems && (
+                  <>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setIsItemFormOpen(true)}
+                    >
+                      <Plus className="w-4 h-4" />
+                      New Item
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setIsFieldsModalOpen(true)}
+                    >
+                      <SlidersHorizontal className="w-4 h-4" />
+                      Manage Fields
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Lines table */}
+            {lines.length === 0 ? (
+              <p className="px-4 py-10 text-center text-sm text-gray-500">
+                No items added yet. Search above and select an item.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[900px] text-sm">
+                  <thead>
+                    <tr className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
+                      <th className="px-3 py-2 font-semibold">Item</th>
+                      <th className="w-24 px-3 py-2 font-semibold">Qty</th>
+                      <th className="w-28 px-3 py-2 font-semibold">Rate</th>
+                      <th className="w-24 px-3 py-2 font-semibold">Tax %</th>
+                      <th className="w-32 px-3 py-2 text-right font-semibold">
+                        Amount
+                      </th>
+                      <th className="w-12 px-3 py-2"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lines.map((line) => (
+                      <tr
+                        key={line.rowId}
+                        className="border-t border-gray-100 align-top"
+                      >
+                        <td className="px-3 py-3">
+                          <div className="font-medium text-gray-900">
+                            {line.itemName}
+                          </div>
+                          <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-gray-500">
+                            {line.hsnCode && <span>HSN: {line.hsnCode}</span>}
+                            <span>{line.units || "No."}</span>
+                          </div>
+
+                          {line.customFields?.length > 0 && (
+                            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                              {line.customFields.map((field) => (
+                                <div key={field.key}>
+                                  <label className="mb-0.5 block text-[11px] font-medium text-gray-500">
+                                    {field.label}
+                                  </label>
+                                  <input
+                                    value={field.value}
+                                    onChange={(e) =>
+                                      updateLineCustomField(
+                                        line.rowId,
+                                        field.key,
+                                        e.target.value,
+                                      )
+                                    }
+                                    className="w-full rounded-md border border-gray-300 px-2 py-1 text-xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-3 py-3">
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={line.quantity}
+                            onChange={(e) =>
+                              updateLine(line.rowId, {
+                                quantity: e.target.value,
+                              })
+                            }
+                            className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                          />
+                        </td>
+                        <td className="px-3 py-3">
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={line.rate}
+                            onChange={(e) =>
+                              updateLine(line.rowId, { rate: e.target.value })
+                            }
+                            className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                          />
+                        </td>
+                        <td className="px-3 py-3">
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={line.taxRate}
+                            onChange={(e) =>
+                              updateLine(line.rowId, {
+                                taxRate: e.target.value,
+                              })
+                            }
+                            className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                          />
+                        </td>
+                        <td className="px-3 py-3 text-right font-semibold text-gray-900">
+                          {formatCurrency(
+                            (Number(line.quantity) || 0) *
+                              (Number(line.rate) || 0),
+                          )}
+                        </td>
+                        <td className="px-3 py-3 text-right">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            title="Remove item"
+                            onClick={() => removeLine(line.rowId)}
+                          >
+                            <Trash2 className="w-4 h-4 text-red-500" />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Totals */}
+            <div className="flex justify-end border-t border-gray-200 bg-gray-50 px-4 py-3">
+              <div className="w-full max-w-xs space-y-1 text-sm">
+                <div className="flex justify-between text-gray-600">
+                  <span>Taxable Amount</span>
+                  <span>{formatCurrency(totals.taxable)}</span>
+                </div>
+                <div className="flex justify-between text-gray-600">
+                  <span>GST</span>
+                  <span>{formatCurrency(totals.tax)}</span>
+                </div>
+                <div className="flex justify-between border-t border-gray-200 pt-1 text-base font-semibold text-gray-900">
+                  <span>Total</span>
+                  <span>{formatCurrency(totals.total)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ---------- Remark ---------- */}
+          <Input
+            label="Sales Remark (Optional)"
+            as="textarea"
+            rows={2}
+            value={remark}
+            onChange={(e) => setRemark(e.target.value)}
+            placeholder="Add a remark for this bill (optional)"
+          />
+
+          {/* ---------- Footer ---------- */}
+          <div className="flex justify-end gap-3 border-t border-gray-200 pt-4">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onClose}
+              disabled={mutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={mutation.isPending}>
+              {mutation.isPending ? "Creating..." : "Create Bill"}
+            </Button>
+          </div>
+        </form>
+
+        {/* Inline item create + global fields manage (bill ke andar se) */}
+        <ItemFormModal
+          isOpen={isItemFormOpen}
+          onClose={() => setIsItemFormOpen(false)}
+          item={null}
+          onCreated={(item) => addItemToLines(item)}
+        />
+        <ItemFieldsModal
+          isOpen={isFieldsModalOpen}
+          onClose={() => setIsFieldsModalOpen(false)}
+        />
+      </>
     </Modal>
   );
 };

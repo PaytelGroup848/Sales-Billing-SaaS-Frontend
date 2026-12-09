@@ -1,6 +1,11 @@
 import { useState, useEffect } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
-import { createItem, updateItem, searchHsn } from "../../api/items.api";
+import {
+  createItem,
+  updateItem,
+  searchHsn,
+  getItemFields,
+} from "../../api/items.api";
 import { Modal } from "../../components/ui/Modal";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
@@ -41,12 +46,20 @@ const useDebounce = (value, ms = 400) => {
   return debounced;
 };
 
-export const ItemFormModal = ({ isOpen, onClose, item }) => {
+export const ItemFormModal = ({ isOpen, onClose, item, onCreated }) => {
   const isEdit = Boolean(item);
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState(emptyForm);
 
   const debouncedHsn = useDebounce(formData.hsnCode.trim());
+
+  /* Global custom field definitions (e.g. IMEI) — user defined in the Item module */
+  const { data: itemFields = [] } = useQuery({
+    queryKey: ["item-fields"],
+    queryFn: getItemFields,
+    enabled: isOpen,
+    staleTime: 5 * 60 * 1000,
+  });
 
   const { data: hsnList = [], isFetching: hsnLoading } = useQuery({
     queryKey: ["hsn-search", debouncedHsn],
@@ -83,11 +96,37 @@ export const ItemFormModal = ({ isOpen, onClose, item }) => {
         taxType: item.taxType || "GST",
         taxRate: item.taxRate ?? "",
         typeOfSupply: item.typeOfSupply || "Goods",
+        customFields: Array.isArray(item.customFields)
+          ? item.customFields.map((f) => ({
+              key: f.key,
+              label: f.label,
+              value: f.value ?? "",
+            }))
+          : [],
       });
     } else {
-      setFormData(emptyForm);
+      setFormData({ ...emptyForm, customFields: [] });
     }
   }, [isOpen, item]);
+
+  /* Har global field form me hamesha dikhni chahiye — naam se match karke
+     value preserve karo (e.g. IMEI field baad me add hui ho). */
+  useEffect(() => {
+    if (!isOpen) return;
+    setFormData((prev) => {
+      const existing = new Map(
+        (prev.customFields || []).map((f) => [f.key, f.value]),
+      );
+      return {
+        ...prev,
+        customFields: itemFields.map((field) => ({
+          key: field.key,
+          label: field.label,
+          value: existing.get(field.key) ?? "",
+        })),
+      };
+    });
+  }, [isOpen, itemFields]);
 
   /* Value = Quantity x Rate (auto calculate) */
   const computedValue = (
@@ -97,11 +136,12 @@ export const ItemFormModal = ({ isOpen, onClose, item }) => {
   const mutation = useMutation({
     mutationFn: (data) =>
       isEdit ? updateItem(item._id, data) : createItem(data),
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast.success(
         isEdit ? "Item updated successfully!" : "Item created successfully!",
       );
       queryClient.invalidateQueries(["items"]);
+      if (!isEdit) onCreated?.(data);
       onClose();
     },
     onError: (error) => {
@@ -128,6 +168,15 @@ export const ItemFormModal = ({ isOpen, onClose, item }) => {
       [name]: value,
     }));
   };
+
+  /* Global custom field (e.g. IMEI) ki value update */
+  const handleCustomFieldChange = (key, value) =>
+    setFormData((prev) => ({
+      ...prev,
+      customFields: (prev.customFields || []).map((field) =>
+        field.key === key ? { ...field, value } : field,
+      ),
+    }));
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -290,6 +339,30 @@ export const ItemFormModal = ({ isOpen, onClose, item }) => {
             onChange={handleChange}
           />
         </div>
+
+        {/* Global custom fields (e.g. IMEI) — defined in "Manage Fields" */}
+        {itemFields.length > 0 && (
+          <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
+              Additional Fields
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {itemFields.map((field) => (
+                <Input
+                  key={field.key}
+                  label={field.label}
+                  value={
+                    formData.customFields?.find((f) => f.key === field.key)
+                      ?.value || ""
+                  }
+                  onChange={(e) =>
+                    handleCustomFieldChange(field.key, e.target.value)
+                  }
+                />
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="flex justify-end gap-3 pt-4">
           <Button
