@@ -220,8 +220,6 @@ export const AllBills = () => {
     },
   });
 
-
-
   const serviceNames = {
     ERP_ON_CLOUD: "ERP On Cloud",
     RMS: "RMS",
@@ -270,24 +268,23 @@ export const AllBills = () => {
       render: (row) =>
         row?.client?.companyName || row?.client?.representativeName,
     },
-    {
-      key: "country",
-      label: "Country",
-      render: (row) => row?.client?.country || "NA",
-    },
-    {
-      key: "service",
-      label: "Service",
-      render: (row) => serviceNames[row?.service],
-    },
+    // {
+    //   key: "country",
+    //   label: "Country",
+    //   render: (row) => row?.client?.country || "NA",
+    // },
+    // {
+    //   key: "service",
+    //   label: "Service",
+    //   render: (row) => serviceNames[row?.service],
+    // },
     {
       key: "amount",
       label: "Amount ",
       render: (row) => {
+        {console.log("this is my raw", row)}
         const amount = Number(row.amount || 0);
-        return formatCurrency(
-          Math.round(getBillTax(row.client, amount, company?.stateCode).total),
-        );
+        return formatCurrency(row?.totals?.totalAmount);
       },
     },
     {
@@ -320,15 +317,15 @@ export const AllBills = () => {
       label: "Billing Date",
       render: (row) => formatDate(row.billingDate),
     },
-    {
-      key: "renewalDate",
-      label: "Renewal Date",
-      render: (row) => (
-        <span className="text-red-600 whitespace-nowrap">
-          {formatDate(row.renewalDate)}
-        </span>
-      ),
-    },
+    // {
+    //   key: "renewalDate",
+    //   label: "Renewal Date",
+    //   render: (row) => (
+    //     <span className="text-red-600 whitespace-nowrap">
+    //       {formatDate(row.renewalDate)}
+    //     </span>
+    //   ),
+    // },
     {
       key: "actions",
       label: "Actions",
@@ -672,14 +669,14 @@ export const AllBills = () => {
                   {correctionBill?.client?.companyName || "N/A"}
                 </span>
               </div>
-              <div>
+              {/* <div>
                 <span className="text-gray-500">Service:</span>
                 <span className="ml-2 font-medium text-gray-900">
                   {serviceNames[correctionBill?.service] ||
                     correctionBill?.service ||
                     "N/A"}
                 </span>
-              </div>
+              </div> */}
             </div>
           </div>
 

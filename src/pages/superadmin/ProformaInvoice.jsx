@@ -291,7 +291,6 @@ export const ProformaInvoice = () => {
       <div className="bg-white rounded-xl shadow-sm">
         <div className="p-4 sm:p-6 border-b border-gray-200">
           <div className="flex flex-col gap-4">
-            {/* Row 1: Search + Status + Service + Sales Person */}
             <div className="flex flex-col sm:flex-row gap-3 flex-wrap">
               <div className="w-full sm:w-64">
                 <SearchInput

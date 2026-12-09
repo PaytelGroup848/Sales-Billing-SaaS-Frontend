@@ -191,24 +191,7 @@ export const AdminRenewals = () => {
               </select>
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Service
-              </label>
-              <select
-                value={filters.service}
-                onChange={(e) =>
-                  setFilters({ ...filters, service: e.target.value })
-                }
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              >
-                <option value="">All Services</option>
-                <option value="ERP_ON_CLOUD">ERP On Cloud</option>
-                <option value="RMS">RMS</option>
-                <option value="CTRLBOOKS">CTRLBOOKS</option>
-                <option value="FAIRWOOD">Fairwood</option>
-              </select>
-            </div>
+           
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -258,9 +241,7 @@ export const AdminRenewals = () => {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Sales Person
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Service
-                    </th>
+                  
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Amount
                     </th>
@@ -316,9 +297,7 @@ export const AdminRenewals = () => {
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                           {renewal.createdBy?.name || "N/A"}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">
-                          {renewal.service?.replace(/_/g, " ")}
-                        </td>
+                      
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           {renewal.amount.toLocaleString()}
                         </td>

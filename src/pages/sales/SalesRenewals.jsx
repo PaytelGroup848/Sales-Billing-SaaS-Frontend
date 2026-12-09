@@ -239,9 +239,7 @@ export const SalesRenewals = () => {
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Party
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Service
-                  </th>
+                
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Amount
                   </th>
@@ -282,9 +280,7 @@ export const SalesRenewals = () => {
                           {renewal.client?.representativeName}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {renewal.service?.replace(/_/g, " ")}
-                      </td>
+                      
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         {renewal.amount.toLocaleString()}
                       </td>

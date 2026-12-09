@@ -125,9 +125,7 @@ export const LostClients = () => {
                       <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Created By
                       </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Service
-                      </th>
+                    
                       <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Amount
                       </th>
@@ -170,11 +168,7 @@ export const LostClients = () => {
                         <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-600">
                           {bill?.createdBy?.name || "N/A"}
                         </td>
-                        <td className="px-4 py-4 whitespace-nowrap">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
-                            {getServiceLabel(bill.service)}
-                          </span>
-                        </td>
+                     
                         <td className="px-4 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                           {Number(bill.amount).toLocaleString()}
                         </td>

@@ -291,56 +291,59 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
 
   const totals = computeBillTotals(lines, gstType);
 
-  /* ------------------------------- Submit ------------------------------- */
-  const handleSubmit = (e) => {
-    e.preventDefault();
 
-    if (!selectedClient?._id) {
-      return toast.error("Please select a party");
-    }
-    const validLines = lines.filter((line) => line.itemName);
-    if (!validLines.length) {
-      return toast.error("Please add at least one item");
-    }
-    if (validLines.some((line) => Number(line.quantity) <= 0)) {
-      return toast.error("Quantity must be greater than zero");
-    }
-    if (!billingDate) {
-      return toast.error("Billing date is required");
-    }
+const handleSubmit = (e) => {
+  e.preventDefault();
 
-    const payload = {
-      clientId: selectedClient._id,
-      items: validLines.map((line) => ({
-        item: line.item || undefined,
-        itemName: line.itemName,
-        hsnCode: line.hsnCode,
-        units: line.units,
-        quantity: Number(line.quantity) || 0,
-        rate: Number(line.rate) || 0,
-        taxRate: Number(line.taxRate) || 0,
-        typeOfSupply: line.typeOfSupply,
-        customFields: line.customFields,
-      })),
-      gstType,
-      companyId: effectiveCompanyId || undefined,
-      bankId: effectiveBankId || undefined,
-      billingDate,
-      renewalDate: renewalDate || undefined,
+  if (!selectedClient?._id) return toast.error("Please select a party");
+  const validLines = lines.filter((line) => line.itemName);
+  if (!validLines.length) return toast.error("Please add at least one item");
+  if (validLines.some((line) => Number(line.quantity) <= 0))
+    return toast.error("Quantity must be greater than zero");
+  if (!billingDate) return toast.error("Billing date is required");
+
+  // ⬇️ per-line amount calculate karo
+  const itemsWithAmount = validLines.map((line) => {
+    const qty = Number(line.quantity) || 0;
+    const rate = Number(line.rate) || 0;
+    const lineAmount = +(qty * rate).toFixed(2);
+    return {
+      item: line.item || undefined,
+      itemName: line.itemName,
+      hsnCode: line.hsnCode,
+      units: line.units,
+      quantity: qty,
+      rate,
+      amount: lineAmount, // ✅ add this
+      taxRate: Number(line.taxRate) || 0,
+      typeOfSupply: line.typeOfSupply,
+      customFields: line.customFields,
     };
+  });
 
-    if (isAccountant) {
-      payload.accountantRemark = remark;
-    } else {
-      payload.remark = remark;
-    }
+  // ⬇️ total (taxable) amount — same jo UI totals dikhata hai
+  const totalAmount = +itemsWithAmount
+    .reduce((sum, l) => sum + l.amount, 0)
+    .toFixed(2);
 
-    if (isRenewMode && bill?._id) {
-      payload.parentBillId = bill._id;
-    }
-
-    mutation.mutate(payload);
+  const payload = {
+    clientId: selectedClient._id,
+    items: itemsWithAmount,
+    amount: totalAmount, // ✅ add this (backend likely uses this)
+    gstType,
+    companyId: effectiveCompanyId || undefined,
+    bankId: effectiveBankId || undefined,
+    billingDate,
+    renewalDate: renewalDate || undefined,
   };
+
+  if (isAccountant) payload.accountantRemark = remark;
+  else payload.remark = remark;
+
+  if (isRenewMode && bill?._id) payload.parentBillId = bill._id;
+
+  mutation.mutate(payload);
+};
 
   if (!bill) return null;
 

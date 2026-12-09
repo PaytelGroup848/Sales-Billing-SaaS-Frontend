@@ -81,7 +81,7 @@ export const AllClients = () => {
     { key: "index", label: "#", render: (_, i) => (page - 1) * 10 + i + 1 },
     { key: "companyName", label: "Company Name" },
     { key: "representativeName", label: "Representative" },
-    { key: "country", label: "Country" },
+    // { key: "country", label: "Country" },
     // { key: "email", label: "Email" },
     { key: "phone", label: "Phone" },
     // { key: "gstNumber", label: "GST Number" },

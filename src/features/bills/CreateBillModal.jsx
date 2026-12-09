@@ -261,19 +261,30 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
       return toast.error("Billing date is required");
     }
 
-    mutation.mutate({
-      clientId: selectedClient._id,
-      items: validLines.map((line) => ({
+    const itemsWithAmount = validLines.map((line) => {
+      const qty = Number(line.quantity) || 0;
+      const rate = Number(line.rate) || 0;
+      return {
         item: line.item,
         itemName: line.itemName,
         hsnCode: line.hsnCode,
         units: line.units,
-        quantity: Number(line.quantity) || 0,
-        rate: Number(line.rate) || 0,
+        quantity: qty,
+        rate,
+        amount: +(qty * rate).toFixed(2),
         taxRate: Number(line.taxRate) || 0,
         typeOfSupply: line.typeOfSupply,
         customFields: line.customFields,
-      })),
+      };
+    });
+    const totalAmount = +itemsWithAmount
+      .reduce((s, l) => s + l.amount, 0)
+      .toFixed(2);
+
+    mutation.mutate({
+      clientId: selectedClient._id,
+      items: itemsWithAmount,
+      amount: totalAmount,
       gstType,
       companyId: effectiveCompanyId || undefined,
       bankId: effectiveBankId || undefined,
@@ -432,18 +443,6 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                 onChange={(e) => setBankId(e.target.value)}
                 disabled={!bankOptions.length}
               />
-
-              {selectedCompany && (
-                <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-500">
-                  {selectedCompany.state || "—"}
-                  {selectedCompany.stateCode
-                    ? ` (Code: ${selectedCompany.stateCode})`
-                    : ""}
-                  {selectedCompany.gstin
-                    ? ` • GSTIN: ${selectedCompany.gstin}`
-                    : ""}
-                </div>
-              )}
             </div>
 
             {/* Dates & GST */}
