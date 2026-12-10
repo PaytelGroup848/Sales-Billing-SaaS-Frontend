@@ -3,10 +3,10 @@ import { Download, FileText } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:9000";
+const API_BASE =
+  import.meta.env.VITE_API_URL || "https://billings.ctrlbooks.com";
 
-// Open a bill's generated PDF. `type` selects the document variant
-// ("proforma" | "tax"); when omitted the backend derives it from the status.
+
 const openInvoicePdf = (billId, type) => {
   const query = type ? `?type=${type}` : "";
   window.open(`${API_BASE}/api/pdf/${billId}${query}`, "_blank");

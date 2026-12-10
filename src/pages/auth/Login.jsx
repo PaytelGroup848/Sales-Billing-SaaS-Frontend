@@ -24,7 +24,6 @@ export const Login = () => {
       console.log("Login - user logged in, redirecting...", user.role);
       if (user.role === "sales") {
         navigate("/sales/clients", { replace: true });
-      
       } else if (user.role === "accountant") {
         navigate("/accountant/billing", { replace: true });
       } else if (user.role === "superadmin") {
@@ -55,8 +54,8 @@ export const Login = () => {
         <div className="text-center mb-8">
           <div className="flex flex-col items-center ">
             <img
-              src="/Cloudedata.svg"
-              alt="Cloudedata"
+              src="/ctrlbooksLogo.png"
+              alt="Ctrlbooks"
               className="h-18 w-auto"
             />
           </div>
@@ -70,7 +69,7 @@ export const Login = () => {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="employee@cloudedata.com"
+            placeholder="employee@ctrlbooks.com"
             required
           />
           <Input

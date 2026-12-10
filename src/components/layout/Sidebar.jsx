@@ -363,14 +363,14 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
           <div className="flex items-center">
             {isCollapsed ? (
               <img
-                src="/Cloudedatalogo.svg"
-                alt="Cloudedata"
+                src="/ctrlbooks.png"
+                alt="CtrlBooks"
                 className="h-11 w-11 shrink-0 object-contain"
               />
             ) : (
               <img
-                src="/Cloudedata.svg"
-                alt="Cloudedata"
+                src="/ctrlbooksLogo.png"
+                alt="Ctrlbooks"
                 className="h-11 w-auto max-w-[160px] object-contain"
               />
             )}
