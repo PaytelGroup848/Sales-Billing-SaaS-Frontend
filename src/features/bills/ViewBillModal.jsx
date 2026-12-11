@@ -11,9 +11,13 @@ import {
   FileText,
   ChevronDown,
   AlertCircle,
+  Share2,
+  Check,
+  Download,
 } from "lucide-react";
 import { DownloadInvoiceButton } from "./DownloadInvoiceButton";
 import api from "../../api/axios.js";
+import toast from "react-hot-toast";
 
 const A4_WIDTH_PX = 794; // 210mm @ 96dpi
 const A4_HEIGHT_PX = 1123; // 297mm @ 96dpi
@@ -46,8 +50,7 @@ const InvoiceModal = ({ isOpen, onClose, header, footer, children }) => {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center
-                 p-0 sm:p-6 bg-slate-900/60 backdrop-blur-sm inv-fade"
+      className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-6 bg-slate-900/60 backdrop-blur-sm inv-fade"
       role="dialog"
       aria-modal="true"
       onMouseDown={(e) => {
@@ -61,11 +64,7 @@ const InvoiceModal = ({ isOpen, onClose, header, footer, children }) => {
         .inv-pop { animation: invPop .22s ease-out }
       `}</style>
 
-      <div
-        className="inv-pop relative flex flex-col w-full bg-white shadow-2xl overflow-hidden
-                   h-[100dvh] sm:h-[92vh] sm:max-w-[1000px] sm:rounded-2xl
-                   ring-1 ring-black/5"
-      >
+      <div className="inv-pop relative flex flex-col w-full bg-white shadow-2xl overflow-hidden h-[100dvh] sm:h-[92vh] sm:max-w-[1100px] sm:rounded-2xl ring-1 ring-black/5">
         {header}
         <div className="flex-1 min-h-0 flex flex-col bg-slate-100">
           {children}
@@ -78,14 +77,13 @@ const InvoiceModal = ({ isOpen, onClose, header, footer, children }) => {
 };
 
 /* ─────────────────────────────────────────────────────────────
-   A4 paper preview (auto-fit to width, zoomable, modal scrolls)
+   A4 paper preview
    ───────────────────────────────────────────────────────────── */
 const PaperPreview = ({ html, iframeRef, zoom, onScaleChange, title }) => {
   const scrollRef = useRef(null);
   const [availableWidth, setAvailableWidth] = useState(A4_WIDTH_PX);
   const [docHeight, setDocHeight] = useState(A4_HEIGHT_PX);
 
-  // Track the width we can use
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -103,7 +101,6 @@ const PaperPreview = ({ html, iframeRef, zoom, onScaleChange, title }) => {
     onScaleChange?.(scale);
   }, [scale, onScaleChange]);
 
-  // Measure the real height of the invoice inside the iframe
   const measure = useCallback(() => {
     const doc = iframeRef.current?.contentDocument;
     if (!doc) return;
@@ -145,7 +142,7 @@ const PaperPreview = ({ html, iframeRef, zoom, onScaleChange, title }) => {
           scrolling="no"
           onLoad={() => {
             measure();
-            setTimeout(measure, 200); // images / fonts settle
+            setTimeout(measure, 200);
           }}
           style={{
             width: A4_WIDTH_PX,
@@ -172,20 +169,6 @@ const PaperSkeleton = () => (
         <div className="h-12 w-24 rounded bg-slate-200" />
         <div className="h-5 w-40 rounded bg-slate-200" />
         <div className="h-12 w-24" />
-      </div>
-      <div className="grid grid-cols-2 gap-0 border border-slate-200 mb-4">
-        <div className="space-y-2 p-4 border-r border-slate-200">
-          <div className="h-4 w-2/3 rounded bg-slate-200" />
-          <div className="h-3 w-full rounded bg-slate-100" />
-          <div className="h-3 w-4/5 rounded bg-slate-100" />
-          <div className="h-3 w-3/5 rounded bg-slate-100" />
-        </div>
-        <div className="space-y-2 p-4">
-          <div className="h-3 w-1/3 rounded bg-slate-100" />
-          <div className="h-4 w-1/2 rounded bg-slate-200" />
-          <div className="h-3 w-1/3 rounded bg-slate-100" />
-          <div className="h-4 w-1/2 rounded bg-slate-200" />
-        </div>
       </div>
       <div className="space-y-2">
         {[...Array(7)].map((_, i) => (
@@ -231,31 +214,27 @@ const IconBtn = ({ children, className = "", ...props }) => (
   <button
     type="button"
     {...props}
-    className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600
-                hover:bg-slate-100 hover:text-slate-900 transition-colors
-                disabled:opacity-40 disabled:cursor-not-allowed ${className}`}
+    className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${className}`}
   >
     {children}
   </button>
 );
 
-const StatusBadge = ({ status, docType }) => {
+const StatusBadge = ({ status, docType, copyType }) => {
   const map = {
     draft: "bg-amber-50 text-amber-700 ring-amber-200",
     approved: "bg-emerald-50 text-emerald-700 ring-emerald-200",
     rejected: "bg-red-50 text-red-700 ring-red-200",
   };
-  const label =
-    docType === "proforma"
-      ? "Proforma"
-      : status === "approved"
-        ? "Paid"
-        : status || "Invoice";
+
+  let label = status || "Invoice";
+  if (docType === "proforma") label = "Proforma";
+  else if (status === "approved") label = "Paid";
+  else if (copyType) label = copyType;
+
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px]
-                  font-semibold uppercase tracking-wide ring-1 ring-inset
-                  ${map[status] || "bg-slate-50 text-slate-600 ring-slate-200"}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ring-1 ring-inset ${map[status] || "bg-slate-50 text-slate-600 ring-slate-200"}`}
     >
       {label}
     </span>
@@ -263,10 +242,10 @@ const StatusBadge = ({ status, docType }) => {
 };
 
 /* ─────────────────────────────────────────────────────────────
-   View Bill
+   View Bill Modal
    ───────────────────────────────────────────────────────────── */
 export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
-  const [html, setHtml] = useState("");
+  const [htmlMap, setHtmlMap] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [zoom, setZoom] = useState(1);
@@ -275,6 +254,15 @@ export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
   const [reloadKey, setReloadKey] = useState(0);
   const iframeRef = useRef(null);
 
+  // Copy state
+  const [selectedCopies, setSelectedCopies] = useState(["Original"]);
+  const [activeTab, setActiveTab] = useState("Original");
+
+  // Download State
+  const [downloading, setDownloading] = useState(false);
+
+  const [sharing, setSharing] = useState(false);
+
   const docType = bill?.status === "draft" ? "proforma" : "tax";
   const billId = bill?._id;
 
@@ -282,25 +270,35 @@ export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
     if (!isOpen) return;
     setZoom(1);
     setRemarksOpen(false);
+    setSelectedCopies(["Original"]);
+    setActiveTab("Original");
   }, [isOpen, billId]);
 
+  // Fetch HTML for all selected copies
   useEffect(() => {
     if (!isOpen || !billId) return;
 
     let cancelled = false;
     setLoading(true);
     setError(null);
-    setHtml("");
 
-    api
-      .get(`/pdf/${billId}/html`, {
-        params: { type: docType },
+    const fetchHtml = async (copyType) => {
+      const res = await api.get(`/pdf/${billId}/html`, {
+        params: { type: docType, copyType },
         responseType: "text",
         transformResponse: [(data) => data],
-      })
-      .then((res) => {
+      });
+      return typeof res.data === "string" ? res.data : String(res.data);
+    };
+
+    Promise.all(selectedCopies.map((c) => fetchHtml(c)))
+      .then((results) => {
         if (cancelled) return;
-        setHtml(typeof res.data === "string" ? res.data : String(res.data));
+        const newMap = {};
+        selectedCopies.forEach((copy, idx) => {
+          newMap[copy] = results[idx];
+        });
+        setHtmlMap((prev) => ({ ...prev, ...newMap }));
       })
       .catch((err) => {
         if (cancelled) return;
@@ -317,7 +315,7 @@ export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
     return () => {
       cancelled = true;
     };
-  }, [isOpen, billId, docType, reloadKey]);
+  }, [isOpen, billId, docType, reloadKey, selectedCopies]);
 
   const handlePrint = useCallback(() => {
     const win = iframeRef.current?.contentWindow;
@@ -325,16 +323,86 @@ export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
     try {
       win.focus();
       win.print();
-    } catch {
-      const w = window.open("", "_blank");
-      if (w) {
-        w.document.write(html);
-        w.document.close();
-        w.focus();
-        w.print();
-      }
+    } catch (err) {
+      console.error("Print failed", err);
     }
-  }, [html]);
+  }, []);
+
+  const handleWhatsAppShare = async () => {
+    if (!bill?._id) return;
+    setSharing(true);
+
+    try {
+      // Backend se dynamic link mangwao
+      const res = await api.post(`/bills/${billId}/share-link`, {
+        copyType: activeTab, // Original, Duplicate, Challan
+      });
+
+      const shareUrl = res.data.data.url;
+      const companyName = bill.companySnapshot?.name || "CtrlBooks";
+      const clientName =
+        bill.client?.companyName ||
+        bill.client?.representativeName ||
+        "Customer";
+
+      // Text format
+      const text = `Hello ${clientName},\n\nPlease find your invoice (${bill.billNumber} - ${activeTab.toUpperCase()}) here:\n${shareUrl}\n\nThank you,\n${companyName}`;
+      const encoded = encodeURIComponent(text);
+
+      // WhatsApp open karo
+      window.open(`https://wa.me/?text=${encoded}`, "_blank");
+    } catch (error) {
+      console.error(error);
+      toast.error("Failed to generate share link. Please try again.");
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  const handleDownload = async () => {
+    if (selectedCopies.length === 0) {
+      return toast.error("Please select at least one copy to download.");
+    }
+
+    setDownloading(true);
+    const toastId = toast.loading("Downloading invoices...");
+
+    try {
+      for (const copy of selectedCopies) {
+        const res = await api.get(`/pdf/${billId}`, {
+          params: { type: docType, copyType: copy },
+          responseType: "blob",
+        });
+
+        const blob = new Blob([res.data], { type: "application/pdf" });
+        const url = window.URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+        link.href = url;
+
+        const fileName =
+          docType === "proforma"
+            ? bill.proformaNumber || bill.billNumber
+            : bill.billNumber;
+
+        link.setAttribute("download", `${fileName}-${copy}.pdf`);
+        document.body.appendChild(link);
+        link.click();
+
+        link.remove();
+        window.URL.revokeObjectURL(url);
+
+        // 500ms delay to prevent browser from blocking multiple downloads
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      toast.success("All selected invoices downloaded!", { id: toastId });
+    } catch (error) {
+      console.error("Download error:", error);
+      toast.error("Failed to download some invoices.", { id: toastId });
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const zoomIn = () =>
     setZoom((z) => Math.min(MAX_ZOOM, +(z + 0.15).toFixed(2)));
@@ -350,23 +418,46 @@ export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
   if (!bill) return null;
 
   const canDownload = userRole !== "sales";
-  const hasRemarks = !!(bill.remark?.trim() || bill.accountantRemark?.trim());
-  const ready = !loading && !error && !!html;
+  const activeHtml = htmlMap[activeTab] || "";
+  const ready = !loading && !error && !!activeHtml;
+
+  const toggleCopy = (copy) => {
+    setSelectedCopies((prev) => {
+      const next = prev.includes(copy)
+        ? prev.filter((c) => c !== copy)
+        : [...prev, copy];
+      if (!next.includes(activeTab) && next.length > 0) setActiveTab(next[0]);
+      return next;
+    });
+  };
+
+  const selectAllCopies = () => {
+    if (selectedCopies.length === 3) {
+      setSelectedCopies([]);
+    } else {
+      setSelectedCopies(["Original", "Duplicate", "Challan"]);
+      setActiveTab("Original");
+    }
+  };
 
   /* ── Header ── */
   const header = (
     <div className="shrink-0 border-b border-slate-200 bg-white">
+      {/* Top Bar */}
       <div className="flex items-center gap-3 px-4 sm:px-6 py-3">
         <div className="hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
           <FileText className="h-5 w-5" />
         </div>
-
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h2 className="truncate text-base sm:text-lg font-semibold text-slate-900">
               {bill.billNumber || "Invoice"}
             </h2>
-            <StatusBadge status={bill.status} docType={docType} />
+            <StatusBadge
+              status={bill.status}
+              docType={docType}
+              copyType={activeTab}
+            />
           </div>
           {clientName && (
             <p className="truncate text-xs sm:text-sm text-slate-500">
@@ -378,84 +469,109 @@ export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
+            onClick={handleWhatsAppShare}
+            disabled={!ready || sharing}
+            title="Share via WhatsApp"
+            className="hidden sm:inline-flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+          >
+            {sharing ? (
+              <RefreshCw className="h-4 w-4 animate-spin" />
+            ) : (
+              <Share2 className="h-4 w-4" />
+            )}
+            {sharing ? "Sharing..." : "WhatsApp"}
+          </button>
+          <button
+            type="button"
             onClick={handlePrint}
             disabled={!ready}
-            title="Print invoice"
-            className="hidden sm:inline-flex items-center gap-2 rounded-lg border border-slate-300
-                       bg-white px-3 py-2 text-sm font-medium text-slate-700
-                       hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="hidden sm:inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
             <Printer className="h-4 w-4" />
             Print
           </button>
-
           {canDownload && (
-            <div className="hidden sm:block">
-              <DownloadInvoiceButton
-                bill={bill}
-                variant="primary"
-                size="md"
-                label="Download PDF"
-              />
-            </div>
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={!ready || downloading || selectedCopies.length === 0}
+              className="hidden sm:inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {downloading ? (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+              {downloading
+                ? "Downloading..."
+                : `Download ${selectedCopies.length > 0 ? `(${selectedCopies.length})` : ""}`}
+            </button>
           )}
-
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
-            className="ml-1 rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+            className="ml-1 rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
       </div>
 
-      {/* Remarks strip */}
-      {hasRemarks && (
-        <div className="border-t border-amber-100 bg-amber-50/70">
+      {/* Copies Toolbar */}
+      <div className="flex flex-wrap items-center justify-between border-t border-slate-100 px-4 sm:px-6 py-2 bg-slate-50/50">
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-medium text-slate-500">
+            Copies to download:
+          </span>
+
+          {/* Select All Button */}
           <button
             type="button"
-            onClick={() => setRemarksOpen((v) => !v)}
-            className="flex w-full items-center gap-2 px-4 sm:px-6 py-2 text-left"
+            onClick={selectAllCopies}
+            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
           >
-            <StickyNote className="h-4 w-4 shrink-0 text-amber-600" />
-            <span className="flex-1 truncate text-xs font-medium text-amber-800">
-              {remarksOpen
-                ? "Remarks"
-                : bill.remark?.trim() || bill.accountantRemark?.trim()}
-            </span>
-            <ChevronDown
-              className={`h-4 w-4 text-amber-600 transition-transform ${remarksOpen ? "rotate-180" : ""}`}
-            />
+            {selectedCopies.length === 3 ? "Clear all" : "Select all"}
           </button>
 
-          {remarksOpen && (
-            <div className="space-y-3 px-4 sm:px-6 pb-3">
-              {bill.remark?.trim() && (
-                <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-amber-700">
-                    Sales Remark
-                  </div>
-                  <p className="text-sm text-amber-900 whitespace-pre-wrap break-words">
-                    {bill.remark}
-                  </p>
-                </div>
-              )}
-              {bill.accountantRemark?.trim() && (
-                <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-amber-700">
-                    Accountant Remark
-                  </div>
-                  <p className="text-sm text-amber-900 whitespace-pre-wrap break-words">
-                    {bill.accountantRemark}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
+          <div className="w-px h-4 bg-slate-300 mx-1"></div>
+
+          {["Original", "Duplicate", "Challan"].map((copy) => (
+            <button
+              key={copy}
+              type="button"
+              onClick={() => toggleCopy(copy)}
+              className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                selectedCopies.includes(copy)
+                  ? "bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300"
+                  : "bg-white text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50"
+              }`}
+            >
+              {selectedCopies.includes(copy) && <Check className="h-3 w-3" />}
+              {copy}
+            </button>
+          ))}
         </div>
-      )}
+
+        {/* Tab Switcher (Only shows for preview) */}
+        {selectedCopies.length > 1 && (
+          <div className="flex items-center rounded-lg bg-slate-200/60 p-1">
+            {selectedCopies.map((copy) => (
+              <button
+                key={copy}
+                type="button"
+                onClick={() => setActiveTab(copy)}
+                className={`px-3 py-1 text-xs font-semibold rounded-md transition-all ${
+                  activeTab === copy
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                {copy}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Zoom toolbar */}
       <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/80 px-4 sm:px-6 py-1.5">
@@ -472,7 +588,6 @@ export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
             type="button"
             onClick={zoomFit}
             disabled={!ready}
-            title="Fit to width"
             className="min-w-[52px] rounded-md px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
           >
             {Math.round(scale * 100)}%
@@ -500,24 +615,36 @@ export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
     >
       <button
         type="button"
+        onClick={handleWhatsAppShare}
+        disabled={!ready}
+        className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-700 disabled:opacity-50"
+      >
+        <Share2 className="h-4 w-4" />
+        Share
+      </button>
+      <button
+        type="button"
         onClick={handlePrint}
         disabled={!ready}
-        className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300
-                   bg-white px-3 py-2.5 text-sm font-medium text-slate-700 disabled:opacity-50"
+        className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 disabled:opacity-50"
       >
         <Printer className="h-4 w-4" />
         Print
       </button>
       {canDownload && (
-        <div className="flex-1">
-          <DownloadInvoiceButton
-            bill={bill}
-            variant="primary"
-            size="md"
-            label="Download PDF"
-            className="w-full"
-          />
-        </div>
+        <button
+          type="button"
+          onClick={handleDownload}
+          disabled={!ready || downloading || selectedCopies.length === 0}
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-3 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+        >
+          {downloading ? (
+            <RefreshCw className="h-4 w-4 animate-spin" />
+          ) : (
+            <Download className="h-4 w-4" />
+          )}
+          {downloading ? "..." : "PDF"}
+        </button>
       )}
     </div>
   );
@@ -538,7 +665,7 @@ export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
       )}
       {ready && (
         <PaperPreview
-          html={html}
+          html={activeHtml}
           iframeRef={iframeRef}
           zoom={zoom}
           onScaleChange={setScale}

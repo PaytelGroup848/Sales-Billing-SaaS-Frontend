@@ -18,6 +18,7 @@ import { ProformaInvoice } from "./pages/superadmin/ProformaInvoice.jsx";
 
 import { LostClients } from "./pages/LostClients.jsx";
 import { Items } from "./pages/items/Items.jsx";
+import { SharePage } from "./features/bills/SharePage.jsx";
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { user, isLoading } = useAuth();
@@ -189,6 +190,14 @@ function App() {
         element={
           <ProtectedRoute allowedRoles={["sales", "superadmin"]}>
             <Items />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/share/:shareId"
+        element={
+          <ProtectedRoute allowedRoles={["sales", "superadmin"]}>
+            <SharePage />
           </ProtectedRoute>
         }
       />

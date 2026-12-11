@@ -1,11 +1,8 @@
 import api from "../api/axios.js";
 
-
-const origin = (api.defaults.baseURL || "http://localhost:9000/api").replace(
-  /\/api\/?$/,
-  "",
-);
-
+const origin = (
+  api.defaults.baseURL || "https://billings.ctrlbooks.com/api"
+).replace(/\/api\/?$/, "");
 
 export const fileUrl = (path) => {
   if (!path) return "";

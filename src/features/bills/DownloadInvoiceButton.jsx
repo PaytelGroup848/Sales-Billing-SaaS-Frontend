@@ -1,36 +1,72 @@
 import { useState } from "react";
-import { Download, FileText } from "lucide-react";
+import { Download, FileText, Loader2 } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
+import api from "../../api/axios.js";
+import toast from "react-hot-toast";
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:9000";
-
-
-const openInvoicePdf = (billId, type) => {
-  const query = type ? `?type=${type}` : "";
-  window.open(`${API_BASE}/api/pdf/${billId}${query}`, "_blank");
-};
-
-/**
- * Download action for a bill. Superadmin-created bills are approved right away
- * but also carry a Proforma number, so they offer both the Proforma and the Tax
- * Invoice. Every other bill keeps the single download action.
- */
 export const DownloadInvoiceButton = ({
   bill,
   size = "sm",
   variant = "ghost",
   label,
   disabled,
+  copyType = "Original",
 }) => {
   const [isChooserOpen, setIsChooserOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+
   const hasBothDocs = Boolean(bill?.proformaNumber);
+
+
+  const downloadPdf = async (docType) => {
+    if (!bill?._id) return;
+    setLoading(true);
+
+    try {
+
+      const response = await api.get(`/pdf/${bill._id}`, {
+        params: {
+          type: docType,
+          copyType: copyType, 
+        },
+        responseType: "blob",
+      });
+
+      const blob = new Blob([response.data], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = url;
+
+      // File Name
+      const fileName =
+        docType === "proforma"
+          ? bill.proformaNumber || bill.billNumber
+          : bill.billNumber;
+
+      link.setAttribute("download", `${fileName}-${copyType}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      toast.success("PDF downloaded successfully!");
+    } catch (error) {
+      console.error("Download error:", error);
+      toast.error(error.response?.data?.message || "Failed to download PDF");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleDownload = () => {
     if (hasBothDocs) {
       setIsChooserOpen(true);
     } else {
-      openInvoicePdf(bill._id);
+      const docType = bill.status === "draft" ? "proforma" : "tax";
+      downloadPdf(docType);
     }
   };
 
@@ -40,12 +76,18 @@ export const DownloadInvoiceButton = ({
         variant={variant}
         size={size}
         onClick={handleDownload}
-        disabled={disabled}
+        disabled={disabled || loading}
       >
-        <Download
-          className={variant === "ghost" ? "w-4 h-4 text-green-500" : "w-4 h-4"}
-        />
-        {label}
+        {loading ? (
+          <Loader2 className="w-4 h-4 animate-spin" />
+        ) : (
+          <Download
+            className={
+              variant === "ghost" ? "w-4 h-4 text-green-500" : "w-4 h-4"
+            }
+          />
+        )}
+        {loading ? "Downloading..." : label}
       </Button>
 
       <Modal
@@ -58,7 +100,7 @@ export const DownloadInvoiceButton = ({
           <button
             type="button"
             onClick={() => {
-              openInvoicePdf(bill._id, "proforma");
+              downloadPdf("proforma");
               setIsChooserOpen(false);
             }}
             className="flex w-full items-center gap-3 rounded-lg border border-gray-200 px-4 py-3 text-left text-sm font-medium text-gray-700 transition-colors hover:border-indigo-300 hover:bg-indigo-50"
@@ -73,7 +115,7 @@ export const DownloadInvoiceButton = ({
           <button
             type="button"
             onClick={() => {
-              openInvoicePdf(bill._id, "tax");
+              downloadPdf("tax");
               setIsChooserOpen(false);
             }}
             className="flex w-full items-center gap-3 rounded-lg border border-gray-200 px-4 py-3 text-left text-sm font-medium text-gray-700 transition-colors hover:border-green-300 hover:bg-green-50"
