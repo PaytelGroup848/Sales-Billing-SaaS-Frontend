@@ -60,7 +60,7 @@ const SCROLLBAR_CSS = `
   border: 2px solid transparent;
   background-clip: content-box;
 }
-.bill-scroll::-webkit-scrollbar-thumb:hover { background-color: #a5b4f; }
+.bill-scroll::-webkit-scrollbar-thumb:hover { background-color: #a5a5a5; }
 `;
 
 const ROW_GRID =
@@ -71,6 +71,8 @@ const MobileLabel = ({ children }) => (
     {children}
   </label>
 );
+
+/* ------------------------------ Search Select ------------------------------ */
 
 const SearchSelect = ({
   value,
@@ -221,9 +223,8 @@ const SearchSelect = ({
   );
 };
 
-/* ------------------------------------------------------------------
-   ItemPicker
------------------------------------------------------------------- */
+/* ------------------------------ Item Picker ------------------------------ */
+
 const ItemPicker = ({ row, usedByOthers, onType, onPick }) => {
   const debounced = useDebounce(row.itemName, 250);
 
@@ -290,6 +291,8 @@ const ItemPicker = ({ row, usedByOthers, onType, onPick }) => {
   );
 };
 
+/* ------------------------------ HSN Search ------------------------------ */
+
 const HSNSearch = ({ value, onChange }) => {
   const [search, setSearch] = useState(value || "");
   const debounced = useDebounce(search, 400);
@@ -331,6 +334,8 @@ const HSNSearch = ({ value, onChange }) => {
   );
 };
 
+/* ------------------------------ Unit Search ------------------------------ */
+
 const UnitSearch = ({ value, onChange }) => {
   const [search, setSearch] = useState(value || "");
 
@@ -360,7 +365,7 @@ const UnitSearch = ({ value, onChange }) => {
       placeholder="Units"
       emptyText="No unit found"
       renderOption={(opt) => (
-        <div className="flex justify-between items-center w-full">
+        <div className="flex w-full items-center justify-between">
           <span className="font-semibold text-slate-800">{opt.value}</span>
           <span className="text-xs text-slate-500">{opt.label}</span>
         </div>
@@ -368,6 +373,8 @@ const UnitSearch = ({ value, onChange }) => {
     />
   );
 };
+
+/* ------------------------------ Modal Shell ------------------------------ */
 
 const ModalShell = ({
   isOpen,
@@ -404,6 +411,7 @@ const ModalShell = ({
       aria-label={title}
     >
       <style>{SCROLLBAR_CSS}</style>
+
       <div className="flex h-full w-full max-w-[1500px] flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-full sm:rounded-2xl">
         <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-3.5">
           <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
@@ -416,6 +424,7 @@ const ModalShell = ({
             <X className="h-5 w-5" />
           </button>
         </div>
+
         <div className="min-h-0 flex-1 overflow-hidden px-3 pt-4 sm:px-5 sm:pb-4">
           {children}
         </div>
@@ -425,6 +434,8 @@ const ModalShell = ({
   );
 };
 
+/* ------------------------------ Section Title ------------------------------ */
+
 const SectionTitle = ({ children, required }) => (
   <div className="mb-2 text-xs font-semibold text-slate-500">
     {children}
@@ -432,9 +443,270 @@ const SectionTitle = ({ children, required }) => (
   </div>
 );
 
-/* ------------------------------------------------------------------
-   Create Bill
------------------------------------------------------------------- */
+/* ------------------------------ Advanced Details ------------------------------ */
+
+const EMPTY_CONSIGNEE = {
+  name: "",
+  country: "",
+  state: "",
+  postalCode: "",
+  gstin: "",
+  address: "",
+};
+
+const EMPTY_DISPATCH = {
+  from: "",
+  through: "",
+  vehicleNo: "",
+  documentNo: "",
+  date: "",
+};
+
+const EMPTY_ORDER = {
+  orderNo: "",
+  orderDate: "",
+  termsOfDelivery: "",
+};
+
+// true when at least one field has a real value
+const hasValues = (obj) =>
+  !!obj && Object.values(obj).some((v) => String(v ?? "").trim() !== "");
+
+const ADVANCED_TABS = [
+  { id: "consignee", label: "Consignee / Ship To" },
+  { id: "dispatch", label: "Dispatch Details" },
+  { id: "order", label: "Order Details" },
+];
+
+/*
+  The switch decides if these details are saved with the bill.
+  - OFF: nothing from this section is sent (even if the section was opened
+    or auto-filled from the customer).
+  - ON : consignee / dispatch / order details are saved with the bill.
+  Typed values stay in state when the switch is turned off, so the user
+  never loses what they typed by accident.
+*/
+const AdvancedSection = ({
+  enabled,
+  onEnabledChange,
+  open,
+  onOpenChange,
+  activeTab,
+  onTabChange,
+  consignee,
+  setConsignee,
+  dispatchDetails,
+  setDispatchDetails,
+  orderDetails,
+  setOrderDetails,
+}) => {
+  const toggleEnabled = () => {
+    const next = !enabled;
+    onEnabledChange(next);
+    if (next) onOpenChange(true);
+  };
+
+  const bindC = (key) => ({
+    value: consignee[key] ?? "",
+    onChange: (e) => setConsignee((p) => ({ ...p, [key]: e.target.value })),
+  });
+  const bindD = (key) => ({
+    value: dispatchDetails[key] ?? "",
+    onChange: (e) =>
+      setDispatchDetails((p) => ({ ...p, [key]: e.target.value })),
+  });
+  const bindO = (key) => ({
+    value: orderDetails[key] ?? "",
+    onChange: (e) => setOrderDetails((p) => ({ ...p, [key]: e.target.value })),
+  });
+
+  return (
+    <section
+      className={`rounded-2xl border bg-white shadow-sm transition-colors ${
+        enabled ? "border-indigo-200" : "border-slate-200"
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <button
+          type="button"
+          onClick={() => onOpenChange(!open)}
+          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+        >
+          {open ? (
+            <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" />
+          ) : (
+            <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" />
+          )}
+          <span className="text-sm font-semibold text-slate-800">
+            Advanced Details (Consignee / Ship To, Dispatch, Order)
+          </span>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+              enabled
+                ? "bg-emerald-100 text-emerald-700"
+                : "bg-slate-100 text-slate-500"
+            }`}
+          >
+            {enabled ? "Added to bill" : "Optional"}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          onClick={toggleEnabled}
+          className="flex shrink-0 items-center gap-2 rounded-lg px-1 py-1 text-xs font-semibold text-slate-600 transition hover:text-slate-900"
+        >
+          <span>{enabled ? "Included in bill" : "Add to bill"}</span>
+          <span
+            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+              enabled ? "bg-indigo-600" : "bg-slate-300"
+            }`}
+          >
+            <span
+              className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                enabled ? "translate-x-5" : "translate-x-0.5"
+              }`}
+            />
+          </span>
+        </button>
+      </div>
+
+      {open && (
+        <div className="border-t border-slate-200">
+          {!enabled ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 px-4 py-4 text-sm text-slate-600">
+              <span>
+                These details will <b>not</b> be added to this bill. Turn on the
+                switch if you want to fill them.
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={toggleEnabled}
+              >
+                Add details
+              </Button>
+            </div>
+          ) : (
+            <>
+              <div className="flex overflow-x-auto border-b border-slate-200 bg-slate-50">
+                {ADVANCED_TABS.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => onTabChange(tab.id)}
+                    className={`shrink-0 px-4 py-3 text-sm font-semibold transition-colors ${
+                      activeTab === tab.id
+                        ? "border-b-2 border-indigo-600 text-indigo-600"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="p-4">
+                {activeTab === "consignee" && (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <Input
+                      label="Consignee Name"
+                      placeholder="Consignee Name"
+                      {...bindC("name")}
+                    />
+                    <Input
+                      label="Consignee Country"
+                      placeholder="Country"
+                      {...bindC("country")}
+                    />
+                    <Input
+                      label="Consignee State"
+                      placeholder="State"
+                      {...bindC("state")}
+                    />
+                    <Input
+                      label="Postal Code"
+                      placeholder="Postal Code"
+                      {...bindC("postalCode")}
+                    />
+                    <Input
+                      label="GSTIN/UIN"
+                      placeholder="GSTIN/UIN"
+                      {...bindC("gstin")}
+                    />
+                    <div className="sm:col-span-2 lg:col-span-3">
+                      <Input
+                        label="Address"
+                        placeholder="Full Address"
+                        {...bindC("address")}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === "dispatch" && (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <Input
+                      label="Dispatch From"
+                      placeholder="Dispatch From"
+                      {...bindD("from")}
+                    />
+                    <Input
+                      label="Dispatch Through"
+                      placeholder="Dispatch Through"
+                      {...bindD("through")}
+                    />
+                    <Input
+                      label="Vehicle Number"
+                      placeholder="Vehicle Number"
+                      {...bindD("vehicleNo")}
+                    />
+                    <Input
+                      label="Dispatch Document No"
+                      placeholder="Document No"
+                      {...bindD("documentNo")}
+                    />
+                    <Input
+                      label="Dispatch Date"
+                      type="date"
+                      {...bindD("date")}
+                    />
+                  </div>
+                )}
+
+                {activeTab === "order" && (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <Input
+                      label="Order No"
+                      placeholder="Order Number"
+                      {...bindO("orderNo")}
+                    />
+                    <Input
+                      label="Order Date"
+                      type="date"
+                      {...bindO("orderDate")}
+                    />
+                    <Input
+                      label="Terms Of Delivery"
+                      placeholder="Terms Of Delivery"
+                      {...bindO("termsOfDelivery")}
+                    />
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+};
+
+/* ------------------------------ Create Bill ------------------------------ */
+
 export const CreateBillModal = ({ isOpen, onClose }) => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -458,32 +730,15 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
 
   const [isFieldsModalOpen, setIsFieldsModalOpen] = useState(false);
 
-  // Advanced Settings State
+  // Advanced details
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [includeAdvanced, setIncludeAdvanced] = useState(false);
   const [activeTab, setActiveTab] = useState("consignee");
-
-  const [consignee, setConsignee] = useState({
-    name: "",
-    country: "",
-    state: "",
-    postalCode: "",
-    gstin: "",
-    address: "",
-  });
-
+  const [consignee, setConsignee] = useState({ ...EMPTY_CONSIGNEE });
   const [dispatchDetails, setDispatchDetails] = useState({
-    from: "",
-    through: "",
-    vehicleNo: "",
-    documentNo: "",
-    date: "",
+    ...EMPTY_DISPATCH,
   });
-
-  const [orderDetails, setOrderDetails] = useState({
-    orderNo: "",
-    orderDate: "",
-    termsOfDelivery: "",
-  });
+  const [orderDetails, setOrderDetails] = useState({ ...EMPTY_ORDER });
 
   const debouncedClientSearch = useDebounce(clientSearch, 300);
 
@@ -575,23 +830,15 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
     setGstType("igst");
     setLines([makeRow()]);
     setRemark("");
-    setShowAdvanced(false); // Reset advanced section
-    setConsignee({
-      name: "",
-      country: "",
-      state: "",
-      postalCode: "",
-      gstin: "",
-      address: "",
-    });
-    setDispatchDetails({
-      from: "",
-      through: "",
-      vehicleNo: "",
-      documentNo: "",
-      date: "",
-    });
-    setOrderDetails({ orderNo: "", orderDate: "", termsOfDelivery: "" });
+
+    // Advanced details always start closed and switched OFF
+    setShowAdvanced(false);
+    setIncludeAdvanced(false);
+    setActiveTab("consignee");
+    setConsignee({ ...EMPTY_CONSIGNEE });
+    setDispatchDetails({ ...EMPTY_DISPATCH });
+    setOrderDetails({ ...EMPTY_ORDER });
+
     queryClient.invalidateQueries({ queryKey: ["items"] });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
@@ -605,19 +852,18 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
     setGstType(resolveGstType(selectedCompany, selectedClient));
   }, [isOpen, selectedClient, selectedCompany]);
 
-  // 👇 Auto-fill Consignee Details when Party changes
+  // Pre-fill consignee from the customer. It is only SAVED if the switch is ON.
   useEffect(() => {
-    if (selectedClient) {
-      setConsignee((prev) => ({
-        ...prev,
-        name:
-          selectedClient.representativeName || selectedClient.companyName || "",
-        country: selectedClient.country || "India",
-        state: selectedClient.state || "",
-        gstin: selectedClient.gstNumber || "",
-        address: selectedClient.address || "",
-      }));
-    }
+    if (!selectedClient) return;
+    setConsignee((prev) => ({
+      ...prev,
+      name:
+        selectedClient.representativeName || selectedClient.companyName || "",
+      country: selectedClient.country || "India",
+      state: selectedClient.state || "",
+      gstin: selectedClient.gstNumber || "",
+      address: selectedClient.address || "",
+    }));
   }, [selectedClient]);
 
   useEffect(() => {
@@ -737,11 +983,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
         billingDate: base.billingDate,
         renewalDate: base.renewalDate,
         remark: base.remark,
-
-        // 👇 Advanced Payload Add kiya
-        consignee,
-        dispatchDetails,
-        orderDetails,
+        ...base.advanced,
       });
     },
     onSuccess: () => {
@@ -892,6 +1134,11 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
 
     if (!billingDate) return toast.error("Billing date is required");
 
+    // Switch OFF => nothing from the Advanced section goes to the bill
+    const advanced = includeAdvanced
+      ? { consignee, dispatchDetails, orderDetails }
+      : { consignee: {}, dispatchDetails: {}, orderDetails: {} };
+
     mutation.mutate({
       validLines,
       base: {
@@ -903,6 +1150,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
         billingDate,
         renewalDate: renewalDate || undefined,
         remark,
+        advanced,
       },
     });
   };
@@ -1122,223 +1370,21 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
               </div>
             </section>
 
-            {/* ===== Advanced Settings ===== */}
-            <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <button
-                type="button"
-                onClick={() => setShowAdvanced((prev) => !prev)}
-                className="flex w-full items-center justify-between px-4 py-3 text-sm font-bold text-slate-800 transition hover:bg-slate-50"
-              >
-                <div className="flex items-center gap-2">
-                  <span>
-                    Advanced Details (Consignee / Ship To, Dispatch, Order)
-                  </span>
-                  <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-600">
-                    Optional
-                  </span>
-                </div>
-                {showAdvanced ? (
-                  <ChevronUp className="h-4 w-4 text-slate-500" />
-                ) : (
-                  <ChevronDown className="h-4 w-4 text-slate-500" />
-                )}
-              </button>
-
-              {showAdvanced && (
-                <div className="border-t border-slate-200">
-                  <div className="flex overflow-x-auto border-b border-slate-200 bg-slate-50">
-                    {[
-                      { id: "consignee", label: "Consignee / Ship To" },
-                      { id: "dispatch", label: "Dispatch Details" },
-                      { id: "order", label: "Order Details" },
-                    ].map((tab) => (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`shrink-0 px-4 py-3 text-sm font-semibold transition-colors ${
-                          activeTab === tab.id
-                            ? "border-b-2 border-indigo-600 text-indigo-600"
-                            : "text-slate-500 hover:text-slate-800"
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="p-4">
-                    {activeTab === "consignee" && (
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        <Input
-                          label="Consignee Name"
-                          value={consignee.name}
-                          onChange={(e) =>
-                            setConsignee({ ...consignee, name: e.target.value })
-                          }
-                          placeholder="Consignee Name"
-                        />
-                        <Input
-                          label="Consignee Country"
-                          value={consignee.country}
-                          onChange={(e) =>
-                            setConsignee({
-                              ...consignee,
-                              country: e.target.value,
-                            })
-                          }
-                          placeholder="Country"
-                        />
-                        <Input
-                          label="Consignee State"
-                          value={consignee.state}
-                          onChange={(e) =>
-                            setConsignee({
-                              ...consignee,
-                              state: e.target.value,
-                            })
-                          }
-                          placeholder="State"
-                        />
-                        <Input
-                          label="Postal Code"
-                          value={consignee.postalCode}
-                          onChange={(e) =>
-                            setConsignee({
-                              ...consignee,
-                              postalCode: e.target.value,
-                            })
-                          }
-                          placeholder="Postal Code"
-                        />
-                        <Input
-                          label="GSTIN/UIN"
-                          value={consignee.gstin}
-                          onChange={(e) =>
-                            setConsignee({
-                              ...consignee,
-                              gstin: e.target.value,
-                            })
-                          }
-                          placeholder="GSTIN/UIN"
-                        />
-                        <div className="sm:col-span-2 lg:col-span-3">
-                          <Input
-                            label="Address"
-                            value={consignee.address}
-                            onChange={(e) =>
-                              setConsignee({
-                                ...consignee,
-                                address: e.target.value,
-                              })
-                            }
-                            placeholder="Full Address"
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    {activeTab === "dispatch" && (
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        <Input
-                          label="Dispatch From"
-                          value={dispatchDetails.from}
-                          onChange={(e) =>
-                            setDispatchDetails({
-                              ...dispatchDetails,
-                              from: e.target.value,
-                            })
-                          }
-                          placeholder="Dispatch From"
-                        />
-                        <Input
-                          label="Dispatch Through"
-                          value={dispatchDetails.through}
-                          onChange={(e) =>
-                            setDispatchDetails({
-                              ...dispatchDetails,
-                              through: e.target.value,
-                            })
-                          }
-                          placeholder="Dispatch Through"
-                        />
-                        <Input
-                          label="Vehicle Number"
-                          value={dispatchDetails.vehicleNo}
-                          onChange={(e) =>
-                            setDispatchDetails({
-                              ...dispatchDetails,
-                              vehicleNo: e.target.value,
-                            })
-                          }
-                          placeholder="Vehicle Number"
-                        />
-                        <Input
-                          label="Dispatch Document No"
-                          value={dispatchDetails.documentNo}
-                          onChange={(e) =>
-                            setDispatchDetails({
-                              ...dispatchDetails,
-                              documentNo: e.target.value,
-                            })
-                          }
-                          placeholder="Document No"
-                        />
-                        <Input
-                          label="Dispatch Date"
-                          type="date"
-                          value={dispatchDetails.date}
-                          onChange={(e) =>
-                            setDispatchDetails({
-                              ...dispatchDetails,
-                              date: e.target.value,
-                            })
-                          }
-                        />
-                      </div>
-                    )}
-
-                    {activeTab === "order" && (
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        <Input
-                          label="Order No"
-                          value={orderDetails.orderNo}
-                          onChange={(e) =>
-                            setOrderDetails({
-                              ...orderDetails,
-                              orderNo: e.target.value,
-                            })
-                          }
-                          placeholder="Order Number"
-                        />
-                        <Input
-                          label="Order Date"
-                          type="date"
-                          value={orderDetails.orderDate}
-                          onChange={(e) =>
-                            setOrderDetails({
-                              ...orderDetails,
-                              orderDate: e.target.value,
-                            })
-                          }
-                        />
-                        <Input
-                          label="Terms Of Delivery"
-                          value={orderDetails.termsOfDelivery}
-                          onChange={(e) =>
-                            setOrderDetails({
-                              ...orderDetails,
-                              termsOfDelivery: e.target.value,
-                            })
-                          }
-                          placeholder="Terms Of Delivery"
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </section>
+            {/* ===== Advanced Details (with Add-to-bill switch) ===== */}
+            <AdvancedSection
+              enabled={includeAdvanced}
+              onEnabledChange={setIncludeAdvanced}
+              open={showAdvanced}
+              onOpenChange={setShowAdvanced}
+              activeTab={activeTab}
+              onTabChange={setActiveTab}
+              consignee={consignee}
+              setConsignee={setConsignee}
+              dispatchDetails={dispatchDetails}
+              setDispatchDetails={setDispatchDetails}
+              orderDetails={orderDetails}
+              setOrderDetails={setOrderDetails}
+            />
 
             {/* ===== Items ===== */}
             <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -1582,6 +1628,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                         <div className="min-w-0">
                           <MobileLabel>Units</MobileLabel>
                           <UnitSearch
+                            key={`${line.rowId}-${line.item || "new"}`}
                             value={line.units}
                             onChange={(val) =>
                               updateLine(line.rowId, { units: val })
