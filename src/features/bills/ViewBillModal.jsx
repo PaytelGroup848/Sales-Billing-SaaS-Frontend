@@ -328,36 +328,32 @@ export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
     }
   }, []);
 
-  const handleWhatsAppShare = async () => {
-    if (!bill?._id) return;
-    setSharing(true);
+const handleWhatsAppShare = async () => {
+  if (!bill?._id) return;
+  setSharing(true);
+  try {
 
-    try {
-      // Backend se dynamic link mangwao
-      const res = await api.post(`/bills/${billId}/share-link`, {
-        copyType: activeTab, // Original, Duplicate, Challan
-      });
+    const res = await api.post(`/bills/${billId}/share-link`, {
+      copyType: activeTab,
+    });
+    const shareUrl = res.data.data.url;
+    const companyName = bill.companySnapshot?.name || "CtrlBooks";
+    const clientName =
+      bill.client?.companyName || bill.client?.representativeName || "Customer";
 
-      const shareUrl = res.data.data.url;
-      const companyName = bill.companySnapshot?.name || "CtrlBooks";
-      const clientName =
-        bill.client?.companyName ||
-        bill.client?.representativeName ||
-        "Customer";
 
-      // Text format
-      const text = `Hello ${clientName},\n\nPlease find your invoice (${bill.billNumber} - ${activeTab.toUpperCase()}) here:\n${shareUrl}\n\nThank you,\n${companyName}`;
-      const encoded = encodeURIComponent(text);
+    const text = `Hello ${clientName},\n\nPlease find your invoice (${bill.billNumber} - ${activeTab.toUpperCase()}) here:\n${shareUrl}\n\nThank you,\n${companyName}`;
+    const encoded = encodeURIComponent(text);
 
-      // WhatsApp open karo
-      window.open(`https://wa.me/?text=${encoded}`, "_blank");
-    } catch (error) {
-      console.error(error);
-      toast.error("Failed to generate share link. Please try again.");
-    } finally {
-      setSharing(false);
-    }
-  };
+
+    window.open(`https://wa.me/?text=${encoded}`, "_blank");
+  } catch (error) {
+    console.error(error);
+    toast.error("Failed to generate share link");
+  } finally {
+    setSharing(false);
+  }
+};
 
   const handleDownload = async () => {
     if (selectedCopies.length === 0) {
