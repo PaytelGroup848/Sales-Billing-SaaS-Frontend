@@ -11,17 +11,14 @@ import {
   X,
   UserPlus,
   Trash2,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 
 import { ItemFieldsModal } from "../items/ItemFieldsModal";
 import { getClients, createClient } from "../../api/clients.api";
 import { getCompanies, getBanks } from "../../api/company.api";
-import {
-  getItems,
-  getItemFields,
-  createItem,
-  searchHsn,
-} from "../../api/items.api";
+import { getItems, getItemFields, searchHsn } from "../../api/items.api";
 import { createBill, updateBill } from "../../api/bills.api";
 import { GST_TYPES, resolveGstType } from "../../utils/constants";
 import { UNITS } from "../../utils/units";
@@ -35,16 +32,24 @@ import { Spinner } from "../../components/ui/Spinner.jsx";
 import { Input } from "../../components/ui/Input.jsx";
 
 /* ------------------------------ Helpers ------------------------------ */
+
 const todayStr = () => new Date().toLocaleDateString("en-CA");
+
 const formatDate = (date) => {
   if (!date) return "";
   const d = new Date(date);
   return Number.isNaN(d.getTime()) ? "" : d.toISOString().split("T")[0];
 };
+
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 const makeRowId = () =>
   `r-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+const getItemId = (item) => {
+  if (!item) return "";
+  return String(item?._id || item);
+};
 
 const NO_SPINNER =
   "[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
@@ -62,7 +67,7 @@ const SCROLLBAR_CSS = `
   border: 2px solid transparent;
   background-clip: content-box;
 }
-.bill-scroll::-webkit-scrollbar-thumb:hover { background-color: #a5b4f; }
+.bill-scroll::-webkit-scrollbar-thumb:hover { background-color: #a5a5a5; }
 `;
 
 const ROW_GRID =
@@ -73,6 +78,8 @@ const MobileLabel = ({ children }) => (
     {children}
   </label>
 );
+
+/* ------------------------------ Search Select ------------------------------ */
 
 const SearchSelect = ({
   value,
@@ -89,16 +96,20 @@ const SearchSelect = ({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [pos, setPos] = useState(null);
+
   const inputRef = useRef(null);
   const listRef = useRef(null);
 
   const measure = useCallback(() => {
     const el = inputRef.current;
     if (!el) return;
+
     const r = el.getBoundingClientRect();
     const width = Math.min(Math.max(r.width, 280), window.innerWidth - 16);
+
     const spaceBelow = window.innerHeight - r.bottom;
     const up = spaceBelow < 240 && r.top > spaceBelow;
+
     setPos({
       left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)),
       width,
@@ -111,9 +122,12 @@ const SearchSelect = ({
 
   useEffect(() => {
     if (!open) return;
+
     measure();
+
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
+
     return () => {
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
@@ -126,6 +140,7 @@ const SearchSelect = ({
 
   useEffect(() => {
     if (!open) return;
+
     listRef.current
       ?.querySelector(`[data-idx="${active}"]`)
       ?.scrollIntoView({ block: "nearest" });
@@ -134,6 +149,7 @@ const SearchSelect = ({
   const pick = (idx) => {
     const opt = options[idx];
     if (!opt) return;
+
     onPick(opt);
     setOpen(false);
   };
@@ -142,13 +158,17 @@ const SearchSelect = ({
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setOpen(true);
+
       setActive((a) => Math.min(a + 1, Math.max(options.length - 1, 0)));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      if (open && options.length > 0) pick(active);
+
+      if (open && options.length > 0) {
+        pick(active);
+      }
     } else if (e.key === "Escape" && open) {
       e.preventDefault();
       setOpen(false);
@@ -223,6 +243,8 @@ const SearchSelect = ({
   );
 };
 
+/* ------------------------------ Item Picker ------------------------------ */
+
 const ItemPicker = ({ row, usedByOthers, onType, onPick }) => {
   const debounced = useDebounce(row.itemName, 250);
 
@@ -231,6 +253,7 @@ const ItemPicker = ({ row, usedByOthers, onType, onPick }) => {
     queryFn: () => getItems({ search: debounced, limit: 20 }),
     staleTime: 15000,
   });
+
   const options = data?.items || [];
   const text = row.itemName.trim();
 
@@ -239,9 +262,11 @@ const ItemPicker = ({ row, usedByOthers, onType, onPick }) => {
 
   const handleBlur = () => {
     if (row.item || !text) return;
+
     const match = options.find(
       (i) => i.itemName.trim().toLowerCase() === text.toLowerCase(),
     );
+
     if (match) onPick(match);
   };
 
@@ -258,17 +283,20 @@ const ItemPicker = ({ row, usedByOthers, onType, onPick }) => {
       renderOption={(item) => {
         const stock = Number(item.quantity) || 0;
         const left = leftFor(item);
+
         return (
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="truncate font-medium text-slate-800">
                 {item.itemName}
               </div>
+
               <div className="text-xs text-slate-500">
                 {formatCurrency(item.rate)}
                 {item.hsnCode ? ` • HSN ${item.hsnCode}` : ""}
               </div>
             </div>
+
             <span
               className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                 left > 0
@@ -288,6 +316,8 @@ const ItemPicker = ({ row, usedByOthers, onType, onPick }) => {
     />
   );
 };
+
+/* ------------------------------ HSN Search ------------------------------ */
 
 const HSNSearch = ({ value, onChange }) => {
   const [search, setSearch] = useState(value || "");
@@ -330,12 +360,16 @@ const HSNSearch = ({ value, onChange }) => {
   );
 };
 
+/* ------------------------------ Unit Search ------------------------------ */
+
 const UnitSearch = ({ value, onChange }) => {
   const [search, setSearch] = useState(value || "");
 
   const options = useMemo(() => {
     if (!search) return UNITS;
+
     const lower = search.toLowerCase();
+
     return UNITS.filter(
       (u) =>
         u.value.toLowerCase().includes(lower) ||
@@ -359,7 +393,7 @@ const UnitSearch = ({ value, onChange }) => {
       placeholder="Units"
       emptyText="No unit found"
       renderOption={(opt) => (
-        <div className="flex justify-between items-center w-full">
+        <div className="flex w-full items-center justify-between">
           <span className="font-semibold text-slate-800">{opt.value}</span>
           <span className="text-xs text-slate-500">{opt.label}</span>
         </div>
@@ -367,6 +401,8 @@ const UnitSearch = ({ value, onChange }) => {
     />
   );
 };
+
+/* ------------------------------ Modal Shell ------------------------------ */
 
 const ModalShell = ({
   isOpen,
@@ -377,8 +413,10 @@ const ModalShell = ({
 }) => {
   useEffect(() => {
     if (!isOpen) return;
+
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+
     return () => {
       document.body.style.overflow = prevOverflow;
     };
@@ -386,10 +424,15 @@ const ModalShell = ({
 
   useEffect(() => {
     if (!isOpen || !closeOnEsc) return;
+
     const onKey = (e) => {
-      if (e.key === "Escape" && !e.defaultPrevented) onClose();
+      if (e.key === "Escape" && !e.defaultPrevented) {
+        onClose();
+      }
     };
+
     window.addEventListener("keydown", onKey);
+
     return () => window.removeEventListener("keydown", onKey);
   }, [isOpen, closeOnEsc, onClose]);
 
@@ -403,9 +446,11 @@ const ModalShell = ({
       aria-label={title}
     >
       <style>{SCROLLBAR_CSS}</style>
+
       <div className="flex h-full w-full max-w-[1500px] flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-full sm:rounded-2xl">
         <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-3.5">
           <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+
           <button
             type="button"
             onClick={onClose}
@@ -415,6 +460,7 @@ const ModalShell = ({
             <X className="h-5 w-5" />
           </button>
         </div>
+
         <div className="min-h-0 flex-1 overflow-hidden px-3 pt-4 sm:px-5 sm:pb-4">
           {children}
         </div>
@@ -424,6 +470,8 @@ const ModalShell = ({
   );
 };
 
+/* ------------------------------ Section Title ------------------------------ */
+
 const SectionTitle = ({ children, required }) => (
   <div className="mb-2 text-xs font-semibold text-slate-500">
     {children}
@@ -431,9 +479,12 @@ const SectionTitle = ({ children, required }) => (
   </div>
 );
 
+/* ------------------------------ Edit Bill Modal ------------------------------ */
+
 export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
+
   const isAccountant = user?.role === "accountant";
   const canManageItems = user?.role === "superadmin" || user?.role === "sales";
   const isRenewMode = mode === "renew";
@@ -454,7 +505,36 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
   const [remark, setRemark] = useState("");
   const [isFieldsModalOpen, setIsFieldsModalOpen] = useState(false);
 
+  // Advanced Settings State
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [activeTab, setActiveTab] = useState("consignee");
+
+  const [consignee, setConsignee] = useState({
+    name: "",
+    country: "",
+    state: "",
+    postalCode: "",
+    gstin: "",
+    address: "",
+  });
+
+  const [dispatchDetails, setDispatchDetails] = useState({
+    from: "",
+    through: "",
+    vehicleNo: "",
+    documentNo: "",
+    date: "",
+  });
+
+  const [orderDetails, setOrderDetails] = useState({
+    orderNo: "",
+    orderDate: "",
+    termsOfDelivery: "",
+  });
+
   const debouncedClientSearch = useDebounce(clientSearch, 300);
+
+  /* ------------------------------ Clients ------------------------------ */
 
   const { data: clientsData, isFetching: clientsLoading } = useQuery({
     queryKey: ["clients", { search: debouncedClientSearch, allClients: true }],
@@ -466,7 +546,10 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
       }),
     enabled: isOpen,
   });
+
   const clientOptions = clientsData?.clients || [];
+
+  /* ------------------------------ Companies ------------------------------ */
 
   const { data: companies = [] } = useQuery({
     queryKey: ["companies"],
@@ -476,10 +559,15 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
 
   const defaultCompanyId = useMemo(() => {
     const def = companies.find((c) => c.isDefault) || companies[0];
+
     return def?._id || "";
   }, [companies]);
+
   const effectiveCompanyId = companyId || defaultCompanyId;
+
   const selectedCompany = companies.find((c) => c._id === effectiveCompanyId);
+
+  /* ------------------------------ Banks ------------------------------ */
 
   const { data: banks = [] } = useQuery({
     queryKey: ["banks", effectiveCompanyId],
@@ -489,9 +577,13 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
 
   const defaultBankId = useMemo(() => {
     const def = banks.find((b) => b.isDefault) || banks[0];
+
     return def?._id || "";
   }, [banks]);
+
   const effectiveBankId = bankId || defaultBankId;
+
+  /* ------------------------------ Item Fields ------------------------------ */
 
   const { data: itemFields = [] } = useQuery({
     queryKey: ["item-fields"],
@@ -499,6 +591,50 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
     enabled: isOpen,
     staleTime: 5 * 60 * 1000,
   });
+
+  /* ------------------------------ Inventory Stock ------------------------------ */
+
+  const { data: inventoryItemsData, isLoading: inventoryLoading } = useQuery({
+    queryKey: ["items", "edit-bill-stock"],
+    queryFn: () => getItems({ limit: 10000 }),
+    enabled: isOpen,
+    staleTime: 15000,
+  });
+
+  const inventoryItems = inventoryItemsData?.items || [];
+
+  // Inventory stock lookup: itemId -> current inventory quantity.
+  const inventoryStockByItem = useMemo(() => {
+    const map = {};
+
+    inventoryItems.forEach((item) => {
+      if (!item?._id) return;
+
+      map[String(item._id)] = Number(item.quantity) || 0;
+    });
+
+    return map;
+  }, [inventoryItems]);
+
+  // Original bill quantities grouped by item.
+  // This is important when the same item exists in multiple bill rows.
+  const originalQtyByItem = useMemo(() => {
+    const map = {};
+
+    if (!bill?.items || isRenewMode) return map;
+
+    bill.items.forEach((item) => {
+      const itemId = getItemId(item.item);
+
+      if (!itemId) return;
+
+      map[itemId] = (map[itemId] || 0) + (Number(item.quantity) || 0);
+    });
+
+    return map;
+  }, [bill, isRenewMode]);
+
+  /* ------------------------------ Custom Fields ------------------------------ */
 
   const buildCustomFields = useCallback(
     (item) =>
@@ -529,12 +665,15 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
     [buildCustomFields],
   );
 
+  /* ------------------------------ Load Bill ------------------------------ */
+
   useEffect(() => {
     if (!isOpen || !bill) return;
 
     setClientSearch("");
     setShowNewParty(false);
     setNewPartyName("");
+
     setSelectedClient(bill.client || null);
     setCompanyId(bill.companySnapshot?.companyId || "");
     setBankId(bill.bankSnapshot?.bankId || "");
@@ -544,11 +683,28 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
       (isAccountant ? bill.accountantRemark : bill.remark) || bill.remark || "",
     );
 
+    // Load Advanced details if present in the bill
+    if (bill.consignee && Object.keys(bill.consignee).length > 0) {
+      setConsignee(bill.consignee);
+      setShowAdvanced(true);
+    }
+    if (bill.dispatchDetails && Object.keys(bill.dispatchDetails).length > 0) {
+      setDispatchDetails(bill.dispatchDetails);
+      setShowAdvanced(true);
+    }
+    if (bill.orderDetails && Object.keys(bill.orderDetails).length > 0) {
+      setOrderDetails(bill.orderDetails);
+      setShowAdvanced(true);
+    }
+
     if (isRenewMode) {
       const today = new Date();
+
       setBillingDate(formatDate(today));
+
       const nextYear = new Date(today);
       nextYear.setFullYear(nextYear.getFullYear() + 1);
+
       setRenewalDate(formatDate(nextYear));
     } else {
       setBillingDate(formatDate(bill.billingDate));
@@ -556,16 +712,17 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
     }
 
     const srcItems = bill.items || [];
+
     setLines(
       srcItems.map((li, idx) => ({
-        rowId: `${li.item || li.itemName}-${idx}-${Date.now()}`,
+        rowId: `${getItemId(li.item) || li.itemName}-${idx}-${Date.now()}`,
         item: li.item?._id || li.item,
         itemName: li.itemName || li.item?.itemName || "",
         hsnCode: li.hsnCode || "",
         units: li.units || "",
         godown: li.godown || "",
         quantity: li.quantity ?? 1,
-        maxStock: null, // MaxStock will fetch from itemsData
+        maxStock: null,
         rate: li.rate ?? 0,
         taxRate: li.taxRate ?? 0,
         typeOfSupply: li.typeOfSupply || "Goods",
@@ -574,22 +731,48 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
     );
   }, [isOpen, bill, isRenewMode, isAccountant]);
 
+  /* ------------------------------ Auto-fill Consignee ------------------------------ */
+
+  // Jab bhi party select ho, consignee details auto-fill ho jaye
+  useEffect(() => {
+    if (selectedClient) {
+      setConsignee((prev) => ({
+        ...prev,
+        name:
+          selectedClient.representativeName || selectedClient.companyName || "",
+        country: selectedClient.country || "India",
+        state: selectedClient.state || "",
+        gstin: selectedClient.gstNumber || "",
+        address: selectedClient.address || "",
+      }));
+    }
+  }, [selectedClient]);
+
+  /* ------------------------------ Bank Reset ------------------------------ */
+
   useEffect(() => {
     setBankId("");
   }, [effectiveCompanyId]);
 
+  /* ------------------------------ GST Type ------------------------------ */
+
   useEffect(() => {
     if (!isOpen || !selectedClient || !selectedCompany) return;
+
     setGstType(resolveGstType(selectedCompany, selectedClient));
   }, [isOpen, selectedClient, selectedCompany]);
 
+  /* ------------------------------ Update Custom Fields ------------------------------ */
+
   useEffect(() => {
     if (!isOpen) return;
+
     setLines((prev) =>
       prev.map((line) => {
         const existing = new Map(
           (line.customFields || []).map((f) => [f.key, f.value]),
         );
+
         return {
           ...line,
           customFields: itemFields.map((f) => ({
@@ -602,47 +785,88 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
     );
   }, [isOpen, itemFields]);
 
+  /* ------------------------------ Create Party ------------------------------ */
+
   const createPartyMutation = useMutation({
     mutationFn: (name) =>
-      createClient({ representativeName: name, partyType: "Customer" }),
+      createClient({
+        representativeName: name,
+        partyType: "Customer",
+      }),
+
     onSuccess: (created) => {
       toast.success("Party created successfully!");
-      queryClient.invalidateQueries({ queryKey: ["clients"] });
+
+      queryClient.invalidateQueries({
+        queryKey: ["clients"],
+      });
+
       setSelectedClient(created);
       setClientSearch("");
       setNewPartyName("");
       setShowNewParty(false);
     },
+
     onError: (error) =>
       toast.error(error.response?.data?.message || "Failed to create party"),
   });
 
   const submitNewParty = () => {
     const name = newPartyName.trim();
-    if (!name) return toast.error("Party name is required");
+
+    if (!name) {
+      return toast.error("Party name is required");
+    }
+
     createPartyMutation.mutate(name);
   };
 
+  /* ------------------------------ Update Bill Mutation ------------------------------ */
+
   const updateMutation = useMutation({
     mutationFn: (data) => updateBill(bill?._id, data),
+
     onSuccess: () => {
       toast.success("Bill updated successfully!");
-      queryClient.invalidateQueries({ queryKey: ["bills"] });
+
+      queryClient.invalidateQueries({
+        queryKey: ["bills"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["items"],
+      });
+
       onClose();
     },
+
     onError: (error) =>
       toast.error(error.response?.data?.message || "Failed to update bill"),
   });
 
+  /* ------------------------------ Create Renewal Mutation ------------------------------ */
+
   const createMutation = useMutation({
     mutationFn: createBill,
+
     onSuccess: () => {
       toast.success("Renewal bill created successfully!");
-      queryClient.invalidateQueries({ queryKey: ["bills"] });
-      queryClient.invalidateQueries({ queryKey: ["items"] });
-      queryClient.invalidateQueries({ queryKey: ["clients"] });
+
+      queryClient.invalidateQueries({
+        queryKey: ["bills"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["items"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["clients"],
+      });
+
       onClose();
     },
+
     onError: (error) =>
       toast.error(
         error.response?.data?.message || "Failed to create renewal bill",
@@ -651,13 +875,19 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
 
   const mutation = isRenewMode ? createMutation : updateMutation;
 
+  /* ------------------------------ Current Bill Usage ------------------------------ */
+
   const usedByItem = useMemo(() => {
     const map = {};
+
     lines.forEach((line) => {
       if (!line.item) return;
+
       const key = String(line.item);
+
       map[key] = (map[key] || 0) + (Number(line.quantity) || 0);
     });
+
     return map;
   }, [lines]);
 
@@ -665,6 +895,8 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
     lines
       .filter((l) => l.rowId !== rowId && String(l.item) === String(itemId))
       .reduce((sum, l) => sum + (Number(l.quantity) || 0), 0);
+
+  /* ------------------------------ Line Updates ------------------------------ */
 
   const updateLine = (rowId, patch) =>
     setLines((prev) =>
@@ -699,14 +931,24 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
   const removeLine = (rowId) =>
     setLines((prev) => {
       const next = prev.filter((line) => line.rowId !== rowId);
+
       return next.length ? next : [makeRow()];
     });
 
   const handleQuantityChange = (line, rawValue) => {
-    if (rawValue === "") return updateLine(line.rowId, { quantity: "" });
+    if (rawValue === "") {
+      return updateLine(line.rowId, {
+        quantity: "",
+      });
+    }
+
     const value = Number(rawValue);
+
     if (Number.isNaN(value) || value < 0) return;
-    updateLine(line.rowId, { quantity: rawValue });
+
+    updateLine(line.rowId, {
+      quantity: rawValue,
+    });
   };
 
   const updateLineCustomField = (rowId, key, value) =>
@@ -723,15 +965,21 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
       ),
     );
 
+  /* ------------------------------ Calculations ------------------------------ */
+
   const calc = useMemo(() => {
     const groups = {};
     let taxable = 0;
 
     lines.forEach((l) => {
       if (!l.itemName.trim()) return;
+
       const amt = (Number(l.quantity) || 0) * (Number(l.rate) || 0);
+
       taxable += amt;
+
       const rate = Number(l.taxRate) || 0;
+
       groups[rate] = (groups[rate] || 0) + amt;
     });
 
@@ -743,24 +991,50 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
       .sort((a, b) => a - b)
       .forEach((rate) => {
         const t = round2((groups[rate] * rate) / 100);
+
         if (gstType === "igst") {
-          rows.push({ label: `IGST @ ${rate}%`, amount: t });
+          rows.push({
+            label: `IGST @ ${rate}%`,
+            amount: t,
+          });
+
           tax += t;
         } else if (gstType === "cgst_sgst") {
           const c = round2(t / 2);
-          rows.push({ label: `CGST @ ${rate / 2}%`, amount: c });
-          rows.push({ label: `SGST @ ${rate / 2}%`, amount: round2(t - c) });
+
+          rows.push({
+            label: `CGST @ ${rate / 2}%`,
+            amount: c,
+          });
+
+          rows.push({
+            label: `SGST @ ${rate / 2}%`,
+            amount: round2(t - c),
+          });
+
           tax += t;
         } else if (gstType === "vat") {
-          rows.push({ label: `VAT @ ${rate}%`, amount: t });
+          rows.push({
+            label: `VAT @ ${rate}%`,
+            amount: t,
+          });
+
           tax += t;
         }
       });
 
     taxable = round2(taxable);
     tax = round2(tax);
-    return { taxable, rows, tax, total: round2(taxable + tax) };
+
+    return {
+      taxable,
+      rows,
+      tax,
+      total: round2(taxable + tax),
+    };
   }, [lines, gstType]);
+
+  /* ------------------------------ Submit ------------------------------ */
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -770,18 +1044,25 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
     }
 
     const validLines = lines.filter((line) => line.itemName.trim());
-    if (!validLines.length) return toast.error("Please add at least one item");
+
+    if (!validLines.length) {
+      return toast.error("Please add at least one item");
+    }
 
     if (validLines.some((line) => !(Number(line.quantity) > 0))) {
       return toast.error("Quantity must be greater than 0");
     }
 
-    if (!billingDate) return toast.error("Billing date is required");
+    if (!billingDate) {
+      return toast.error("Billing date is required");
+    }
 
     const itemsWithAmount = validLines.map((line) => {
       const qty = Number(line.quantity) || 0;
       const rate = Number(line.rate) || 0;
+
       const lineAmount = +(qty * rate).toFixed(2);
+
       return {
         item: line.item || undefined,
         itemName: line.itemName.trim(),
@@ -810,17 +1091,29 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
       bankId: effectiveBankId || undefined,
       billingDate,
       renewalDate: renewalDate || undefined,
+
+      // 👇 Advanced Details Payload
+      consignee,
+      dispatchDetails,
+      orderDetails,
     };
 
-    if (isAccountant) payload.accountantRemark = remark;
-    else payload.remark = remark;
+    if (isAccountant) {
+      payload.accountantRemark = remark;
+    } else {
+      payload.remark = remark;
+    }
 
-    if (isRenewMode && bill?._id) payload.parentBillId = bill._id;
+    if (isRenewMode && bill?._id) {
+      payload.parentBillId = bill._id;
+    }
 
     mutation.mutate(payload);
   };
 
   if (!bill) return null;
+
+  /* ------------------------------ Display Helpers ------------------------------ */
 
   const partyName = (client) =>
     client?.companyName || client?.representativeName || "Unnamed Customer";
@@ -829,6 +1122,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
     value: c._id,
     label: c.name,
   }));
+
   const bankOptions = banks.map((b) => ({
     value: b._id,
     label: b.bankName
@@ -837,12 +1131,17 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
   }));
 
   const filledCount = lines.filter((l) => l.itemName.trim()).length;
+
   const taxLabel =
     gstType === "vat" ? "VAT" : gstType === "none" ? "Tax" : "GST";
 
   const title = isRenewMode ? "Renew Bill" : "Edit Bill";
+
   const submitLabel = isRenewMode ? "Create Renewal Bill" : "Update Bill";
+
   const pendingLabel = isRenewMode ? "Creating..." : "Updating...";
+
+  /* ------------------------------ Render ------------------------------ */
 
   return (
     <ModalShell
@@ -862,6 +1161,8 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
           className="mx-auto flex h-[calc(100dvh-120px)] max-w-[1400px] flex-col"
         >
           <div className="bill-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden pb-4 pr-2">
+            {/* ------------------------------ Customer & Invoice Details ------------------------------ */}
+
             <section className="grid grid-cols-1 gap-4 lg:grid-cols-5">
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-2">
                 <SectionTitle required>Customer</SectionTitle>
@@ -872,31 +1173,37 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                       <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
                         <Check className="h-4 w-4" />
                       </div>
+
                       <div className="min-w-0 text-sm">
                         <div className="truncate text-base font-bold text-slate-900">
                           {partyName(selectedClient)}
                         </div>
+
                         {selectedClient.companyName &&
                           selectedClient.representativeName && (
                             <div className="truncate text-slate-600">
                               {selectedClient.representativeName}
                             </div>
                           )}
+
                         <div className="mt-0.5 space-y-0.5 text-xs text-slate-500">
                           {selectedClient.phone && (
                             <div>Phone: {selectedClient.phone}</div>
                           )}
+
                           {selectedClient.gstNumber && (
                             <div className="break-all">
                               GSTIN: {selectedClient.gstNumber}
                             </div>
                           )}
+
                           {selectedClient.state && (
                             <div>State: {selectedClient.state}</div>
                           )}
                         </div>
                       </div>
                     </div>
+
                     <button
                       type="button"
                       onClick={() => setSelectedClient(null)}
@@ -923,6 +1230,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                       placeholder="New party name…"
                       className={`${inputCls} flex-1 basis-40`}
                     />
+
                     <Button
                       type="button"
                       size="sm"
@@ -932,6 +1240,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                       <Check className="h-4 w-4" />
                       {createPartyMutation.isPending ? "Saving..." : "Save"}
                     </Button>
+
                     <Button
                       type="button"
                       size="sm"
@@ -963,6 +1272,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                             <div className="font-medium text-slate-800">
                               {partyName(c)}
                             </div>
+
                             <div className="text-xs text-slate-500">
                               {[c.representativeName, c.phone]
                                 .filter(Boolean)
@@ -971,6 +1281,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                           </div>
                         )}
                       />
+
                       <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     </div>
 
@@ -994,41 +1305,56 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
 
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-3">
                 <SectionTitle>Invoice details</SectionTitle>
+
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   <Select
                     label="Company"
                     options={
                       companyOptions.length
                         ? companyOptions
-                        : [{ value: "", label: "No company configured" }]
+                        : [
+                            {
+                              value: "",
+                              label: "No company configured",
+                            },
+                          ]
                     }
                     value={effectiveCompanyId}
                     onChange={(e) => setCompanyId(e.target.value)}
                     disabled={!companyOptions.length}
                   />
+
                   <Select
                     label="Bank Account"
                     options={
                       bankOptions.length
                         ? bankOptions
-                        : [{ value: "", label: "No bank account" }]
+                        : [
+                            {
+                              value: "",
+                              label: "No bank account",
+                            },
+                          ]
                     }
                     value={effectiveBankId}
                     onChange={(e) => setBankId(e.target.value)}
                     disabled={!bankOptions.length}
                   />
+
                   <Select
                     label="Tax Type"
                     options={GST_TYPES}
                     value={gstType}
                     onChange={(e) => setGstType(e.target.value)}
                   />
+
                   <Input
                     label="Billing Date *"
                     type="date"
                     value={billingDate}
                     onChange={(e) => setBillingDate(e.target.value)}
                   />
+
                   <Input
                     label="Renewal Date (Optional)"
                     type="date"
@@ -1038,6 +1364,229 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                 </div>
               </div>
             </section>
+
+            {/* ------------------------------ Advanced Settings (Consignee, Dispatch, Order) ------------------------------ */}
+            <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <button
+                type="button"
+                onClick={() => setShowAdvanced((prev) => !prev)}
+                className="flex w-full items-center justify-between px-4 py-3 text-sm font-bold text-slate-800 transition hover:bg-slate-50"
+              >
+                <div className="flex items-center gap-2">
+                  <span>Advanced Details (Consignee, Dispatch, Order)</span>
+                  <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-600">
+                    Optional
+                  </span>
+                </div>
+                {showAdvanced ? (
+                  <ChevronUp className="h-4 w-4 text-slate-500" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-slate-500" />
+                )}
+              </button>
+
+              {showAdvanced && (
+                <div className="border-t border-slate-200">
+                  {/* Tabs Header */}
+                  <div className="flex overflow-x-auto border-b border-slate-200 bg-slate-50">
+                    {[
+                      { id: "consignee", label: "Consignee / Ship To" },
+                      { id: "dispatch", label: "Dispatch Details" },
+                      { id: "order", label: "Order Details" },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`shrink-0 px-4 py-3 text-sm font-semibold transition-colors ${
+                          activeTab === tab.id
+                            ? "border-b-2 border-indigo-600 text-indigo-600"
+                            : "text-slate-500 hover:text-slate-800"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Tabs Content */}
+                  <div className="p-4">
+                    {/* --- CONSIGNEE TAB --- */}
+                    {activeTab === "consignee" && (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <Input
+                          label="Consignee Name"
+                          value={consignee.name}
+                          onChange={(e) =>
+                            setConsignee({ ...consignee, name: e.target.value })
+                          }
+                          placeholder="Consignee Name"
+                        />
+                        <Input
+                          label="Consignee Country"
+                          value={consignee.country}
+                          onChange={(e) =>
+                            setConsignee({
+                              ...consignee,
+                              country: e.target.value,
+                            })
+                          }
+                          placeholder="Country"
+                        />
+                        <Input
+                          label="Consignee State"
+                          value={consignee.state}
+                          onChange={(e) =>
+                            setConsignee({
+                              ...consignee,
+                              state: e.target.value,
+                            })
+                          }
+                          placeholder="State"
+                        />
+                        <Input
+                          label="Postal Code"
+                          value={consignee.postalCode}
+                          onChange={(e) =>
+                            setConsignee({
+                              ...consignee,
+                              postalCode: e.target.value,
+                            })
+                          }
+                          placeholder="Postal Code"
+                        />
+                        <Input
+                          label="GSTIN/UIN"
+                          value={consignee.gstin}
+                          onChange={(e) =>
+                            setConsignee({
+                              ...consignee,
+                              gstin: e.target.value,
+                            })
+                          }
+                          placeholder="GSTIN/UIN"
+                        />
+                        <div className="sm:col-span-2 lg:col-span-3">
+                          <Input
+                            label="Address"
+                            value={consignee.address}
+                            onChange={(e) =>
+                              setConsignee({
+                                ...consignee,
+                                address: e.target.value,
+                              })
+                            }
+                            placeholder="Full Address"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* --- DISPATCH TAB --- */}
+                    {activeTab === "dispatch" && (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <Input
+                          label="Dispatch From"
+                          value={dispatchDetails.from}
+                          onChange={(e) =>
+                            setDispatchDetails({
+                              ...dispatchDetails,
+                              from: e.target.value,
+                            })
+                          }
+                          placeholder="Dispatch From"
+                        />
+                        <Input
+                          label="Dispatch Through"
+                          value={dispatchDetails.through}
+                          onChange={(e) =>
+                            setDispatchDetails({
+                              ...dispatchDetails,
+                              through: e.target.value,
+                            })
+                          }
+                          placeholder="Dispatch Through"
+                        />
+                        <Input
+                          label="Vehicle Number"
+                          value={dispatchDetails.vehicleNo}
+                          onChange={(e) =>
+                            setDispatchDetails({
+                              ...dispatchDetails,
+                              vehicleNo: e.target.value,
+                            })
+                          }
+                          placeholder="Vehicle Number"
+                        />
+                        <Input
+                          label="Dispatch Document No"
+                          value={dispatchDetails.documentNo}
+                          onChange={(e) =>
+                            setDispatchDetails({
+                              ...dispatchDetails,
+                              documentNo: e.target.value,
+                            })
+                          }
+                          placeholder="Document No"
+                        />
+                        <Input
+                          label="Dispatch Date"
+                          type="date"
+                          value={dispatchDetails.date}
+                          onChange={(e) =>
+                            setDispatchDetails({
+                              ...dispatchDetails,
+                              date: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                    )}
+
+                    {/* --- ORDER TAB --- */}
+                    {activeTab === "order" && (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <Input
+                          label="Order No"
+                          value={orderDetails.orderNo}
+                          onChange={(e) =>
+                            setOrderDetails({
+                              ...orderDetails,
+                              orderNo: e.target.value,
+                            })
+                          }
+                          placeholder="Order Number"
+                        />
+                        <Input
+                          label="Order Date"
+                          type="date"
+                          value={orderDetails.orderDate}
+                          onChange={(e) =>
+                            setOrderDetails({
+                              ...orderDetails,
+                              orderDate: e.target.value,
+                            })
+                          }
+                        />
+                        <Input
+                          label="Terms Of Delivery"
+                          value={orderDetails.termsOfDelivery}
+                          onChange={(e) =>
+                            setOrderDetails({
+                              ...orderDetails,
+                              termsOfDelivery: e.target.value,
+                            })
+                          }
+                          placeholder="Terms Of Delivery"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* ------------------------------ Items ------------------------------ */}
 
             <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
@@ -1064,22 +1613,33 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                 )}
               </div>
 
+              {/* Table Header */}
+
               <div
                 className={`hidden gap-2 bg-slate-50 px-4 py-2 text-[11px] font-semibold text-slate-500 lg:grid ${ROW_GRID}`}
               >
                 <div>#</div>
+
                 <div>
-                  Item<span className="ml-0.5 text-rose-500">*</span>
+                  Item
+                  <span className="ml-0.5 text-rose-500">*</span>
                 </div>
+
                 <div>
-                  Qty<span className="ml-0.5 text-rose-500">*</span>
+                  Qty
+                  <span className="ml-0.5 text-rose-500">*</span>
                 </div>
+
                 <div>
-                  Rate<span className="ml-0.5 text-rose-500">*</span>
+                  Rate
+                  <span className="ml-0.5 text-rose-500">*</span>
                 </div>
+
                 <div>
-                  Units<span className="ml-0.5 text-rose-500">*</span>
+                  Units
+                  <span className="ml-0.5 text-rose-500">*</span>
                 </div>
+
                 <div>HSN Code</div>
                 <div>Godown</div>
                 <div>{taxLabel} %</div>
@@ -1087,16 +1647,44 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                 <div />
               </div>
 
+              {/* Item Rows */}
+
               <div className="divide-y divide-slate-100">
                 {lines.map((line, index) => {
                   const hasName = !!line.itemName.trim();
-                  const stock = Number(line.maxStock) || 0;
-                  const totalUsed = line.item
-                    ? usedByItem[String(line.item)] || 0
+
+                  const itemId = line.item ? String(line.item) : "";
+
+                  // Actual current inventory quantity.
+                  const stock =
+                    itemId &&
+                    Object.prototype.hasOwnProperty.call(
+                      inventoryStockByItem,
+                      itemId,
+                    )
+                      ? inventoryStockByItem[itemId]
+                      : 0;
+
+                  // Total quantity currently entered in this bill.
+                  const totalUsed = itemId ? usedByItem[itemId] || 0 : 0;
+
+                  // Original quantity from the bill being edited.
+                  // It is added back only in edit mode, not renewal mode.
+                  const originalQty = itemId
+                    ? originalQtyByItem[itemId] || 0
                     : 0;
+
+                  // Available stock = current inventory + original bill quantity.
+                  const availableStock = stock + originalQty;
+
                   const qtyInvalid = hasName && !(Number(line.quantity) > 0);
-                  const overStock = !!line.item && totalUsed > stock;
+
+                  // Avoid showing false stock errors before inventory loads.
+                  const overStock =
+                    !!itemId && !inventoryLoading && totalUsed > availableStock;
+
                   const isNewItem = hasName && !line.item;
+
                   const lineAmount =
                     (Number(line.quantity) || 0) * (Number(line.rate) || 0);
 
@@ -1106,6 +1694,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                         <span className="text-xs font-semibold text-slate-500">
                           Item {index + 1}
                         </span>
+
                         <button
                           type="button"
                           title="Remove row"
@@ -1119,12 +1708,17 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                       <div
                         className={`grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-4 lg:items-start lg:gap-x-2 ${ROW_GRID}`}
                       >
+                        {/* Row Number */}
+
                         <div className="hidden pt-2.5 text-xs font-semibold text-slate-400 lg:block">
                           {index + 1}
                         </div>
 
+                        {/* Item */}
+
                         <div className="col-span-2 min-w-0 sm:col-span-4 lg:col-span-1">
                           <MobileLabel>Item</MobileLabel>
+
                           {line.item ? (
                             <div className="flex items-start justify-between gap-2 rounded-lg border border-indigo-100 bg-indigo-50/50 px-3 py-1.5">
                               <div className="min-w-0">
@@ -1134,6 +1728,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                                 >
                                   {line.itemName}
                                 </div>
+
                                 <div
                                   className={`text-[11px] ${
                                     overStock
@@ -1141,9 +1736,12 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                                       : "text-slate-500"
                                   }`}
                                 >
-                                  Stock {stock} • In bill {totalUsed}
+                                  {inventoryLoading
+                                    ? "Loading stock..."
+                                    : `Stock ${availableStock} • In bill ${totalUsed}`}
                                 </div>
                               </div>
+
                               <button
                                 type="button"
                                 title="Change item"
@@ -1160,7 +1758,9 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                                 usedByOthers(id, line.rowId)
                               }
                               onType={(text) =>
-                                updateLine(line.rowId, { itemName: text })
+                                updateLine(line.rowId, {
+                                  itemName: text,
+                                })
                               }
                               onPick={(item) => fillRow(line.rowId, item)}
                             />
@@ -1172,6 +1772,8 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                             </div>
                           )}
 
+                          {/* Custom Fields */}
+
                           {hasName && line.customFields?.length > 0 && (
                             <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                               {line.customFields.map((field) => (
@@ -1179,6 +1781,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                                   <label className="mb-0.5 block text-[11px] font-medium text-slate-500">
                                     {field.label}
                                   </label>
+
                                   <input
                                     value={field.value}
                                     onChange={(e) =>
@@ -1196,8 +1799,11 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                           )}
                         </div>
 
+                        {/* Quantity */}
+
                         <div className="min-w-0">
                           <MobileLabel>Qty</MobileLabel>
+
                           <div
                             className={`flex w-full items-center overflow-hidden rounded-lg border transition ${
                               qtyInvalid || overStock
@@ -1223,6 +1829,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                             >
                               <Minus className="h-3.5 w-3.5" />
                             </button>
+
                             <input
                               type="number"
                               min="0"
@@ -1237,6 +1844,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                                   : "text-slate-900"
                               }`}
                             />
+
                             <button
                               type="button"
                               aria-label="Increase quantity"
@@ -1251,11 +1859,13 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                               <Plus className="h-3.5 w-3.5" />
                             </button>
                           </div>
+
                           {overStock && (
                             <div className="mt-1 text-[11px] font-medium text-rose-600">
-                              Only {stock} in stock
+                              Only {availableStock} in stock
                             </div>
                           )}
+
                           {qtyInvalid && (
                             <div className="mt-1 text-[11px] font-medium text-rose-600">
                               Must be greater than 0
@@ -1263,55 +1873,78 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                           )}
                         </div>
 
+                        {/* Rate */}
+
                         <div className="min-w-0">
                           <MobileLabel>Rate</MobileLabel>
+
                           <input
                             type="number"
                             min="0"
                             step="any"
                             value={line.rate}
                             onChange={(e) =>
-                              updateLine(line.rowId, { rate: e.target.value })
+                              updateLine(line.rowId, {
+                                rate: e.target.value,
+                              })
                             }
                             className={`${inputCls} ${NO_SPINNER}`}
                           />
                         </div>
 
+                        {/* Units */}
+
                         <div className="min-w-0">
                           <MobileLabel>Units</MobileLabel>
+
                           <UnitSearch
                             value={line.units}
                             onChange={(val) =>
-                              updateLine(line.rowId, { units: val })
+                              updateLine(line.rowId, {
+                                units: val,
+                              })
                             }
                           />
                         </div>
 
+                        {/* HSN Code */}
+
                         <div className="min-w-0">
                           <MobileLabel>HSN Code</MobileLabel>
+
                           <HSNSearch
                             key={`${line.rowId}-${line.item || "new"}`}
                             value={line.hsnCode}
                             onChange={(val) =>
-                              updateLine(line.rowId, { hsnCode: val })
+                              updateLine(line.rowId, {
+                                hsnCode: val,
+                              })
                             }
                           />
                         </div>
 
+                        {/* Godown */}
+
                         <div className="min-w-0">
                           <MobileLabel>Godown</MobileLabel>
+
                           <input
                             value={line.godown || ""}
                             onChange={(e) =>
-                              updateLine(line.rowId, { godown: e.target.value })
+                              updateLine(line.rowId, {
+                                godown: e.target.value,
+                              })
                             }
                             placeholder="Godown"
                             className={inputCls}
                           />
                         </div>
 
+                        {/* Tax Rate */}
+
                         <div className="min-w-0">
                           <MobileLabel>{taxLabel} %</MobileLabel>
+
                           <input
                             type="number"
                             min="0"
@@ -1326,14 +1959,19 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                           />
                         </div>
 
+                        {/* Amount */}
+
                         <div className="col-span-2 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 sm:col-span-2 lg:col-span-1 lg:block lg:bg-transparent lg:px-0 lg:pt-2.5 lg:text-right">
                           <span className="text-[11px] font-medium text-slate-500 lg:hidden">
                             Amount
                           </span>
+
                           <span className="text-sm font-semibold text-slate-900">
                             {hasName ? formatCurrency(lineAmount) : "—"}
                           </span>
                         </div>
+
+                        {/* Remove Row */}
 
                         <div className="hidden lg:block">
                           <button
@@ -1351,10 +1989,13 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                 })}
               </div>
 
+              {/* Add Item Row */}
+
               <div className="flex items-center justify-between rounded-b-2xl border-t border-slate-200 bg-slate-50/60 px-4 py-3">
                 <span className="text-xs text-slate-500">
                   {lines.length} item {lines.length === 1 ? "row" : "rows"}
                 </span>
+
                 <button
                   type="button"
                   onClick={addRow}
@@ -1365,6 +2006,8 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                 </button>
               </div>
             </section>
+
+            {/* ------------------------------ Remarks & Summary ------------------------------ */}
 
             <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -1386,6 +2029,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                 <div className="space-y-1.5 text-sm">
                   <div className="flex justify-between text-slate-600">
                     <span>Taxable Amount</span>
+
                     <span className="font-medium">
                       {formatCurrency(calc.taxable)}
                     </span>
@@ -1397,6 +2041,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                       className="flex justify-between text-slate-600"
                     >
                       <span>{r.label}</span>
+
                       <span className="font-medium">
                         {formatCurrency(r.amount)}
                       </span>
@@ -1419,6 +2064,8 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
             </section>
           </div>
 
+          {/* ------------------------------ Footer ------------------------------ */}
+
           <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white pt-3">
             <div className="text-sm text-slate-500">
               <span className="hidden sm:inline">
@@ -1429,6 +2076,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                 {formatCurrency(calc.total)}
               </span>
             </div>
+
             <div className="flex gap-3">
               <Button
                 type="button"
@@ -1438,6 +2086,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
               >
                 Cancel
               </Button>
+
               <Button type="submit" disabled={mutation.isPending}>
                 {mutation.isPending ? pendingLabel : submitLabel}
               </Button>

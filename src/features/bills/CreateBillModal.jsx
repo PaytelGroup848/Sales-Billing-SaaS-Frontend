@@ -11,6 +11,8 @@ import {
   X,
   UserPlus,
   Trash2,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 
 import { ItemFieldsModal } from "../items/ItemFieldsModal";
@@ -61,15 +63,9 @@ const SCROLLBAR_CSS = `
 .bill-scroll::-webkit-scrollbar-thumb:hover { background-color: #a5b4f; }
 `;
 
-/*
-  One grid template shared by the header and every row (desktop).
-  Fixed: # (28px) | Qty (116px) | Remove (32px). Everything else shares the rest
-  with minmax(0, …) so nothing can ever force a horizontal scrollbar.
-*/
 const ROW_GRID =
   "lg:grid-cols-[28px_minmax(0,2.6fr)_116px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_32px]";
 
-/* Small label shown only on mobile / tablet (desktop uses the header row) */
 const MobileLabel = ({ children }) => (
   <label className="mb-1 block text-[11px] font-medium text-slate-500 lg:hidden">
     {children}
@@ -338,7 +334,6 @@ const HSNSearch = ({ value, onChange }) => {
 const UnitSearch = ({ value, onChange }) => {
   const [search, setSearch] = useState(value || "");
 
-  // Filter UNITS based on search text
   const options = useMemo(() => {
     if (!search) return UNITS;
     const lower = search.toLowerCase();
@@ -393,7 +388,6 @@ const ModalShell = ({
   useEffect(() => {
     if (!isOpen || !closeOnEsc) return;
     const onKey = (e) => {
-      // Dropdowns call preventDefault on Esc, so only close when nothing else handled it
       if (e.key === "Escape" && !e.defaultPrevented) onClose();
     };
     window.addEventListener("keydown", onKey);
@@ -431,9 +425,6 @@ const ModalShell = ({
   );
 };
 
-/* ------------------------------------------------------------------
-   Section heading used inside the modal
------------------------------------------------------------------- */
 const SectionTitle = ({ children, required }) => (
   <div className="mb-2 text-xs font-semibold text-slate-500">
     {children}
@@ -466,6 +457,33 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
   const [remark, setRemark] = useState("");
 
   const [isFieldsModalOpen, setIsFieldsModalOpen] = useState(false);
+
+  // Advanced Settings State
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [activeTab, setActiveTab] = useState("consignee");
+
+  const [consignee, setConsignee] = useState({
+    name: "",
+    country: "",
+    state: "",
+    postalCode: "",
+    gstin: "",
+    address: "",
+  });
+
+  const [dispatchDetails, setDispatchDetails] = useState({
+    from: "",
+    through: "",
+    vehicleNo: "",
+    documentNo: "",
+    date: "",
+  });
+
+  const [orderDetails, setOrderDetails] = useState({
+    orderNo: "",
+    orderDate: "",
+    termsOfDelivery: "",
+  });
 
   const debouncedClientSearch = useDebounce(clientSearch, 300);
 
@@ -557,6 +575,23 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
     setGstType("igst");
     setLines([makeRow()]);
     setRemark("");
+    setShowAdvanced(false); // Reset advanced section
+    setConsignee({
+      name: "",
+      country: "",
+      state: "",
+      postalCode: "",
+      gstin: "",
+      address: "",
+    });
+    setDispatchDetails({
+      from: "",
+      through: "",
+      vehicleNo: "",
+      documentNo: "",
+      date: "",
+    });
+    setOrderDetails({ orderNo: "", orderDate: "", termsOfDelivery: "" });
     queryClient.invalidateQueries({ queryKey: ["items"] });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
@@ -569,6 +604,21 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
     if (!isOpen || !selectedClient || !selectedCompany) return;
     setGstType(resolveGstType(selectedCompany, selectedClient));
   }, [isOpen, selectedClient, selectedCompany]);
+
+  // 👇 Auto-fill Consignee Details when Party changes
+  useEffect(() => {
+    if (selectedClient) {
+      setConsignee((prev) => ({
+        ...prev,
+        name:
+          selectedClient.representativeName || selectedClient.companyName || "",
+        country: selectedClient.country || "India",
+        state: selectedClient.state || "",
+        gstin: selectedClient.gstNumber || "",
+        address: selectedClient.address || "",
+      }));
+    }
+  }, [selectedClient]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -687,6 +737,11 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
         billingDate: base.billingDate,
         renewalDate: base.renewalDate,
         remark: base.remark,
+
+        // 👇 Advanced Payload Add kiya
+        consignee,
+        dispatchDetails,
+        orderDetails,
       });
     },
     onSuccess: () => {
@@ -888,11 +943,9 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
           }}
           className="mx-auto flex h-[calc(100dvh-120px)] max-w-[1400px] flex-col"
         >
-          {/* ------------------------- Scrollable body ------------------------- */}
           <div className="bill-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden pb-4 pr-2">
             {/* ===== Customer + Invoice details ===== */}
             <section className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-              {/* Customer */}
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-2">
                 <SectionTitle required>Customer</SectionTitle>
 
@@ -1022,7 +1075,6 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                 )}
               </div>
 
-              {/* Invoice details */}
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-3">
                 <SectionTitle>Invoice details</SectionTitle>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -1070,6 +1122,224 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
               </div>
             </section>
 
+            {/* ===== Advanced Settings ===== */}
+            <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <button
+                type="button"
+                onClick={() => setShowAdvanced((prev) => !prev)}
+                className="flex w-full items-center justify-between px-4 py-3 text-sm font-bold text-slate-800 transition hover:bg-slate-50"
+              >
+                <div className="flex items-center gap-2">
+                  <span>
+                    Advanced Details (Consignee / Ship To, Dispatch, Order)
+                  </span>
+                  <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-600">
+                    Optional
+                  </span>
+                </div>
+                {showAdvanced ? (
+                  <ChevronUp className="h-4 w-4 text-slate-500" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-slate-500" />
+                )}
+              </button>
+
+              {showAdvanced && (
+                <div className="border-t border-slate-200">
+                  <div className="flex overflow-x-auto border-b border-slate-200 bg-slate-50">
+                    {[
+                      { id: "consignee", label: "Consignee / Ship To" },
+                      { id: "dispatch", label: "Dispatch Details" },
+                      { id: "order", label: "Order Details" },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`shrink-0 px-4 py-3 text-sm font-semibold transition-colors ${
+                          activeTab === tab.id
+                            ? "border-b-2 border-indigo-600 text-indigo-600"
+                            : "text-slate-500 hover:text-slate-800"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="p-4">
+                    {activeTab === "consignee" && (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <Input
+                          label="Consignee Name"
+                          value={consignee.name}
+                          onChange={(e) =>
+                            setConsignee({ ...consignee, name: e.target.value })
+                          }
+                          placeholder="Consignee Name"
+                        />
+                        <Input
+                          label="Consignee Country"
+                          value={consignee.country}
+                          onChange={(e) =>
+                            setConsignee({
+                              ...consignee,
+                              country: e.target.value,
+                            })
+                          }
+                          placeholder="Country"
+                        />
+                        <Input
+                          label="Consignee State"
+                          value={consignee.state}
+                          onChange={(e) =>
+                            setConsignee({
+                              ...consignee,
+                              state: e.target.value,
+                            })
+                          }
+                          placeholder="State"
+                        />
+                        <Input
+                          label="Postal Code"
+                          value={consignee.postalCode}
+                          onChange={(e) =>
+                            setConsignee({
+                              ...consignee,
+                              postalCode: e.target.value,
+                            })
+                          }
+                          placeholder="Postal Code"
+                        />
+                        <Input
+                          label="GSTIN/UIN"
+                          value={consignee.gstin}
+                          onChange={(e) =>
+                            setConsignee({
+                              ...consignee,
+                              gstin: e.target.value,
+                            })
+                          }
+                          placeholder="GSTIN/UIN"
+                        />
+                        <div className="sm:col-span-2 lg:col-span-3">
+                          <Input
+                            label="Address"
+                            value={consignee.address}
+                            onChange={(e) =>
+                              setConsignee({
+                                ...consignee,
+                                address: e.target.value,
+                              })
+                            }
+                            placeholder="Full Address"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {activeTab === "dispatch" && (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <Input
+                          label="Dispatch From"
+                          value={dispatchDetails.from}
+                          onChange={(e) =>
+                            setDispatchDetails({
+                              ...dispatchDetails,
+                              from: e.target.value,
+                            })
+                          }
+                          placeholder="Dispatch From"
+                        />
+                        <Input
+                          label="Dispatch Through"
+                          value={dispatchDetails.through}
+                          onChange={(e) =>
+                            setDispatchDetails({
+                              ...dispatchDetails,
+                              through: e.target.value,
+                            })
+                          }
+                          placeholder="Dispatch Through"
+                        />
+                        <Input
+                          label="Vehicle Number"
+                          value={dispatchDetails.vehicleNo}
+                          onChange={(e) =>
+                            setDispatchDetails({
+                              ...dispatchDetails,
+                              vehicleNo: e.target.value,
+                            })
+                          }
+                          placeholder="Vehicle Number"
+                        />
+                        <Input
+                          label="Dispatch Document No"
+                          value={dispatchDetails.documentNo}
+                          onChange={(e) =>
+                            setDispatchDetails({
+                              ...dispatchDetails,
+                              documentNo: e.target.value,
+                            })
+                          }
+                          placeholder="Document No"
+                        />
+                        <Input
+                          label="Dispatch Date"
+                          type="date"
+                          value={dispatchDetails.date}
+                          onChange={(e) =>
+                            setDispatchDetails({
+                              ...dispatchDetails,
+                              date: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                    )}
+
+                    {activeTab === "order" && (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <Input
+                          label="Order No"
+                          value={orderDetails.orderNo}
+                          onChange={(e) =>
+                            setOrderDetails({
+                              ...orderDetails,
+                              orderNo: e.target.value,
+                            })
+                          }
+                          placeholder="Order Number"
+                        />
+                        <Input
+                          label="Order Date"
+                          type="date"
+                          value={orderDetails.orderDate}
+                          onChange={(e) =>
+                            setOrderDetails({
+                              ...orderDetails,
+                              orderDate: e.target.value,
+                            })
+                          }
+                        />
+                        <Input
+                          label="Terms Of Delivery"
+                          value={orderDetails.termsOfDelivery}
+                          onChange={(e) =>
+                            setOrderDetails({
+                              ...orderDetails,
+                              termsOfDelivery: e.target.value,
+                            })
+                          }
+                          placeholder="Terms Of Delivery"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+
             {/* ===== Items ===== */}
             <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
@@ -1096,7 +1366,6 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                 )}
               </div>
 
-              {/* Desktop header row */}
               <div
                 className={`hidden gap-2 bg-slate-50 px-4 py-2 text-[11px] font-semibold text-slate-500 lg:grid ${ROW_GRID}`}
               >
@@ -1120,7 +1389,6 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                 <div />
               </div>
 
-              {/* Rows */}
               <div className="divide-y divide-slate-100">
                 {lines.map((line, index) => {
                   const hasName = !!line.itemName.trim();
@@ -1136,7 +1404,6 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
 
                   return (
                     <div key={line.rowId} className="px-4 py-3">
-                      {/* Mobile / tablet row header */}
                       <div className="mb-2 flex items-center justify-between lg:hidden">
                         <span className="text-xs font-semibold text-slate-500">
                           Item {index + 1}
@@ -1154,12 +1421,10 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                       <div
                         className={`grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-4 lg:items-start lg:gap-x-2 ${ROW_GRID}`}
                       >
-                        {/* # (desktop) */}
                         <div className="hidden pt-2.5 text-xs font-semibold text-slate-400 lg:block">
                           {index + 1}
                         </div>
 
-                        {/* Item */}
                         <div className="col-span-2 min-w-0 sm:col-span-4 lg:col-span-1">
                           <MobileLabel>Item</MobileLabel>
                           {line.item ? (
@@ -1233,7 +1498,6 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                           )}
                         </div>
 
-                        {/* Qty */}
                         <div className="min-w-0">
                           <MobileLabel>Qty</MobileLabel>
                           <div
@@ -1301,7 +1565,6 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                           )}
                         </div>
 
-                        {/* Rate */}
                         <div className="min-w-0">
                           <MobileLabel>Rate</MobileLabel>
                           <input
@@ -1316,7 +1579,6 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                           />
                         </div>
 
-                        {/* Units */}
                         <div className="min-w-0">
                           <MobileLabel>Units</MobileLabel>
                           <UnitSearch
@@ -1327,7 +1589,6 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                           />
                         </div>
 
-                        {/* HSN (remounts when an inventory item is picked/cleared) */}
                         <div className="min-w-0">
                           <MobileLabel>HSN Code</MobileLabel>
                           <HSNSearch
@@ -1339,7 +1600,6 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                           />
                         </div>
 
-                        {/* Godown */}
                         <div className="min-w-0">
                           <MobileLabel>Godown</MobileLabel>
                           <input
@@ -1352,7 +1612,6 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                           />
                         </div>
 
-                        {/* Tax % */}
                         <div className="min-w-0">
                           <MobileLabel>{taxLabel} %</MobileLabel>
                           <input
@@ -1369,7 +1628,6 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                           />
                         </div>
 
-                        {/* Amount */}
                         <div className="col-span-2 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 sm:col-span-2 lg:col-span-1 lg:block lg:bg-transparent lg:px-0 lg:pt-2.5 lg:text-right">
                           <span className="text-[11px] font-medium text-slate-500 lg:hidden">
                             Amount
@@ -1379,7 +1637,6 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                           </span>
                         </div>
 
-                        {/* Remove (desktop) */}
                         <div className="hidden lg:block">
                           <button
                             type="button"
@@ -1396,7 +1653,6 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                 })}
               </div>
 
-              {/* Footer of the items card */}
               <div className="flex items-center justify-between rounded-b-2xl border-t border-slate-200 bg-slate-50/60 px-4 py-3">
                 <span className="text-xs text-slate-500">
                   {lines.length} item {lines.length === 1 ? "row" : "rows"}
@@ -1462,7 +1718,6 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
             </section>
           </div>
 
-          {/* ------------------------- Sticky footer ------------------------- */}
           <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white pt-3">
             <div className="text-sm text-slate-500">
               <span className="hidden sm:inline">

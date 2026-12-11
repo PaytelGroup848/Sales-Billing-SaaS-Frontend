@@ -136,8 +136,7 @@ export const ProformaInvoice = () => {
   });
 
   const handleDownloadPdf = (billId) => {
-    const baseUrl =
-      import.meta.env.VITE_API_URL || "https://billings.ctrlbooks.com";
+    const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:9000";
     window.open(`${baseUrl}/api/pdf/${billId}`, "_blank");
   };
 

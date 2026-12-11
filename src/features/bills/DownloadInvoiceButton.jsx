@@ -3,8 +3,7 @@ import { Download, FileText } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
 
-const API_BASE =
-  import.meta.env.VITE_API_URL || "https://billings.ctrlbooks.com";
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:9000";
 
 
 const openInvoicePdf = (billId, type) => {
