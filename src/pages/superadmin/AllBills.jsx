@@ -33,8 +33,8 @@ import { usePagination } from "../../hooks/usePagination";
 import { useDebounce } from "../../hooks/useDebounce";
 import { useCompany } from "../../hooks/useCompany";
 import { formatDate, formatCurrency } from "../../utils/formatters";
-import { SERVICES, getBillTax } from "../../utils/constants";
 import toast from "react-hot-toast";
+import { ShareWhatsAppButton } from "../../features/bills/ShareWhatsAppButton";
 
 const BILLING_DATE_OPTIONS = [
   { value: "", label: "All Dates" },
@@ -354,6 +354,7 @@ export const AllBills = () => {
             <Edit className="w-4 h-4" />
           </Button>
           <DownloadInvoiceButton bill={row} />
+          <ShareWhatsAppButton bill={row} />
           <RemarkButton bill={row} />
           {row.status === "correction" && (
             <Button

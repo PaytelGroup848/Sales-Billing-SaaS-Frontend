@@ -31,9 +31,8 @@ import {
 } from "../../api/bills.api";
 import { useAuth } from "../../context/AuthContext";
 import toast from "react-hot-toast";
+import { ShareWhatsAppButton } from "./ShareWhatsAppButton";
 
-// Proforma Invoice (draft) ka number CLOUDE series ka hota hai.
-// Approve karte waqt Tax Invoice (PFTPL) number backend auto-generate karta hai.
 const isProformaInvoiceNumber = (billNumber) =>
   typeof billNumber === "string" &&
   billNumber.toUpperCase().startsWith("CLOUDE-");
@@ -166,6 +165,8 @@ export const BillActions = ({ bill, onView, onEdit }) => {
 
         {/* Download Button */}
         <DownloadInvoiceButton bill={bill} disabled={isLoading} />
+
+        <ShareWhatsAppButton bill={bill} disabled={isLoading} />
 
         {/* Remark Button */}
         <RemarkButton bill={bill} disabled={isLoading} />
