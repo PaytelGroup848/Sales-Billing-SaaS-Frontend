@@ -63,7 +63,7 @@ const InvoiceModal = ({ isOpen, onClose, header, footer, children }) => {
 
       <div
         className="inv-pop relative flex flex-col w-full bg-white shadow-2xl overflow-hidden
-                   h-[100dvh] sm:h-[92vh] sm:max-w-[980px] sm:rounded-2xl
+                   h-[100dvh] sm:h-[92vh] sm:max-w-[1000px] sm:rounded-2xl
                    ring-1 ring-black/5"
       >
         {header}
