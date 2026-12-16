@@ -5,20 +5,18 @@ export const SERVICES = [
   { value: "FAIRWOOD", label: "Fairwood" },
 ];
 
-// Invoice templates selectable per bill. Must stay in sync with the backend
-// enum in bill.model.js. Old bills without a template default to "tally".
 export const BILL_TEMPLATES = [
   { value: "tally", label: "Tally" },
   { value: "modern", label: "Modern" },
   { value: "classic", label: "Classic" },
   { value: "minimal", label: "Minimal" },
+  { value: "wholesale", label: "Wholesale " },
 ];
 
 export const DEFAULT_BILL_TEMPLATE = "tally";
 
-export const SELLER_STATE_CODE = "07"; // Delhi (seller state)
+export const SELLER_STATE_CODE = "07";
 
-// GST state codes (used while creating/editing a client)
 export const GST_STATE_CODES = {
   JK: "01",
   HP: "02",
@@ -64,12 +62,11 @@ export const GST_STATE_CODES = {
   LA: "38",
 };
 
-// Tax breakup based on client's country/state code:
-// - country empty (legacy clients, before country field) -> IGST 18%
-// - empty state code -> no GST
-// - state code matches the seller (company) state code -> CGST 9% + SGST 9% (intra-state)
-// - other state codes -> IGST 18% (inter-state)
-export const getBillTax = (client, amount, sellerStateCode = SELLER_STATE_CODE) => {
+export const getBillTax = (
+  client,
+  amount,
+  sellerStateCode = SELLER_STATE_CODE,
+) => {
   const base = Number(amount) || 0;
   const rate = 18;
   const country = String(client?.country ?? "").trim();
@@ -155,7 +152,6 @@ export const DEFAULT_SPECS = {
   FAIRWOOD: ["Quantity", "Amount", "Billing date", "Renewal date"],
 };
 
-// GST types the user can pick on a bill (auto-selected but editable).
 export const GST_TYPES = [
   { value: "igst", label: "IGST" },
   { value: "cgst_sgst", label: "SGST + CGST" },
@@ -163,10 +159,6 @@ export const GST_TYPES = [
   { value: "none", label: "No GST" },
 ];
 
-// Auto GST type: match the seller company's state code / GSTIN first 2 digits
-// against the party's state code / GSTIN first 2 digits.
-// Same state -> CGST + SGST (intra-state); otherwise IGST (inter-state).
-// Falls back to IGST when either side is unknown.
 export const resolveGstType = (company, client) => {
   const sellerCode = String(
     company?.stateCode || company?.gstin?.slice(0, 2) || "",
@@ -179,16 +171,12 @@ export const resolveGstType = (company, client) => {
   return sellerCode === buyerCode ? "cgst_sgst" : "igst";
 };
 
-// Bill totals from line items. Each line's taxRate drives the tax amount
-// (fallback 18%). Line amount falls back to quantity x rate when the caller
-// hasn't pre-computed an `amount`. Returns taxable, tax and grand total.
 export const computeBillTotals = (lines, gstType) => {
   const list = Array.isArray(lines) ? lines : [];
   const rateOf = (line) =>
     Number(line.taxRate) > 0 ? Number(line.taxRate) : 18;
   const amountOf = (line) =>
-    Number(line.amount) ||
-    Number(line.quantity || 0) * Number(line.rate || 0);
+    Number(line.amount) || Number(line.quantity || 0) * Number(line.rate || 0);
 
   const taxable = list.reduce((sum, line) => sum + amountOf(line), 0);
   const tax = list.reduce((sum, line) => {
@@ -237,4 +225,3 @@ export const STATUS_LABELS = {
   approved: "Approved",
   correction: "Correction",
 };
-
