@@ -1,7 +1,11 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "./context/AuthContext.jsx";
 import { Spinner } from "./components/ui/Spinner.jsx";
 import { Login } from "./pages/auth/Login.jsx";
+import { SignupPage } from "./pages/auth/SignupPage.jsx";
+import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage.jsx";
+import { ResetPasswordPage } from "./pages/auth/ResetPasswordPage.jsx";
+import { PricingPage } from "./pages/pricing/PricingPage.jsx";
 import { Clients } from "./pages/sales/Clients.jsx";
 import { Billing } from "./pages/sales/Billing.jsx";
 import { AccountantBilling } from "./pages/accountant/AccountantBilling.jsx";
@@ -20,8 +24,14 @@ import { LostClients } from "./pages/LostClients.jsx";
 import { Items } from "./pages/items/Items.jsx";
 import { SharePage } from "./features/bills/SharePage.jsx";
 
+// An Owner (superadmin) who hasn't subscribed yet (plan = "None") can only
+// access the dashboard and the pricing page. Every other module redirects to
+// the pricing page until a plan is activated.
+const PLAN_EXEMPT_PATHS = ["/", "/admin/dashboard", "/pricing"];
+
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { user, isLoading } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -33,6 +43,13 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
 
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+
+  const hasNoPlan =
+    user.role === "superadmin" && (!user.plan || user.plan === "None");
+
+  if (hasNoPlan && !PLAN_EXEMPT_PATHS.includes(location.pathname)) {
+    return <Navigate to="/pricing" replace />;
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
@@ -64,6 +81,26 @@ function App() {
       <Route
         path="/login"
         element={!user ? <Login /> : <Navigate to="/" replace />}
+      />
+      <Route
+        path="/signup"
+        element={!user ? <SignupPage /> : <Navigate to="/" replace />}
+      />
+      <Route
+        path="/forgot-password"
+        element={!user ? <ForgotPasswordPage /> : <Navigate to="/" replace />}
+      />
+      <Route
+        path="/reset-password/:token"
+        element={!user ? <ResetPasswordPage /> : <Navigate to="/" replace />}
+      />
+      <Route
+        path="/pricing"
+        element={
+          <ProtectedRoute allowedRoles={["superadmin"]}>
+            <PricingPage />
+          </ProtectedRoute>
+        }
       />
       <Route
         path="/"

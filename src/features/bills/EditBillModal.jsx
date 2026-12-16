@@ -20,7 +20,12 @@ import { getClients, createClient } from "../../api/clients.api";
 import { getCompanies, getBanks } from "../../api/company.api";
 import { getItems, getItemFields, searchHsn } from "../../api/items.api";
 import { createBill, updateBill } from "../../api/bills.api";
-import { GST_TYPES, resolveGstType } from "../../utils/constants";
+import {
+  GST_TYPES,
+  resolveGstType,
+  BILL_TEMPLATES,
+  DEFAULT_BILL_TEMPLATE,
+} from "../../utils/constants";
 import { UNITS } from "../../utils/units";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useDebounce } from "../../hooks/useDebounce";
@@ -749,6 +754,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
   const [billingDate, setBillingDate] = useState(todayStr());
   const [renewalDate, setRenewalDate] = useState("");
   const [gstType, setGstType] = useState("igst");
+  const [template, setTemplate] = useState(DEFAULT_BILL_TEMPLATE);
 
   const [lines, setLines] = useState([]);
   const [remark, setRemark] = useState("");
@@ -925,6 +931,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
     setCompanyId(bill.companySnapshot?.companyId || "");
     setBankId(bill.bankSnapshot?.bankId || "");
     setGstType(bill.gstType || "igst");
+    setTemplate(bill.template || DEFAULT_BILL_TEMPLATE);
 
     setRemark(
       (isAccountant ? bill.accountantRemark : bill.remark) || bill.remark || "",
@@ -1346,6 +1353,7 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
       bankId: effectiveBankId || undefined,
       billingDate,
       renewalDate: renewalDate || undefined,
+      template,
       ...advanced,
     };
 
@@ -1611,6 +1619,13 @@ export const EditBillModal = ({ isOpen, onClose, bill, mode = "edit" }) => {
                     type="date"
                     value={renewalDate}
                     onChange={(e) => setRenewalDate(e.target.value)}
+                  />
+
+                  <Select
+                    label="Invoice Template"
+                    options={BILL_TEMPLATES}
+                    value={template}
+                    onChange={(e) => setTemplate(e.target.value)}
                   />
                 </div>
               </div>

@@ -1,4 +1,3 @@
-
 import { createContext, useContext, useState, useEffect } from "react";
 import { login as loginApi } from "../api/auth.api.js";
 
@@ -16,7 +15,6 @@ export const AuthProvider = ({ children }) => {
     if (storedToken && storedUser && storedUser !== "undefined") {
       try {
         const parsedUser = JSON.parse(storedUser);
-
         setToken(storedToken);
         setUser(parsedUser);
       } catch (error) {
@@ -25,7 +23,6 @@ export const AuthProvider = ({ children }) => {
         localStorage.removeItem("user");
       }
     } else {
-      // Clear any invalid data
       localStorage.removeItem("token");
       localStorage.removeItem("user");
     }
@@ -33,15 +30,24 @@ export const AuthProvider = ({ children }) => {
     setIsLoading(false);
   }, []);
 
-  const login = async (email, password) => {
-    console.log("AuthContext - login called with:", email);
-    const data = await loginApi({ email, password });
-    console.log("AuthContext - login response:", data);
+  // Persist an authenticated session (token + user).
+  const setSession = (data) => {
     setUser(data.user);
     setToken(data.token);
     localStorage.setItem("token", data.token);
     localStorage.setItem("user", JSON.stringify(data.user));
+  };
+
+  const login = async (email, password) => {
+    const data = await loginApi({ email, password });
+    setSession(data);
     return data;
+  };
+
+  // Update the cached user (e.g. after a plan upgrade) and persist it.
+  const updateUser = (nextUser) => {
+    setUser(nextUser);
+    localStorage.setItem("user", JSON.stringify(nextUser));
   };
 
   const logout = () => {
@@ -52,7 +58,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout, isLoading }}>
+    <AuthContext.Provider
+      value={{ user, token, login, logout, isLoading, setSession, updateUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

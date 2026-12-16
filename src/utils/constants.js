@@ -5,6 +5,17 @@ export const SERVICES = [
   { value: "FAIRWOOD", label: "Fairwood" },
 ];
 
+// Invoice templates selectable per bill. Must stay in sync with the backend
+// enum in bill.model.js. Old bills without a template default to "tally".
+export const BILL_TEMPLATES = [
+  { value: "tally", label: "Tally" },
+  { value: "modern", label: "Modern" },
+  { value: "classic", label: "Classic" },
+  { value: "minimal", label: "Minimal" },
+];
+
+export const DEFAULT_BILL_TEMPLATE = "tally";
+
 export const SELLER_STATE_CODE = "07"; // Delhi (seller state)
 
 // GST state codes (used while creating/editing a client)

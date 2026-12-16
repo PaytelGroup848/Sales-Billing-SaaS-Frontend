@@ -12,6 +12,7 @@ export const DownloadInvoiceButton = ({
   label,
   disabled,
   copyType = "Original",
+  template,
 }) => {
   const [isChooserOpen, setIsChooserOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -28,7 +29,8 @@ export const DownloadInvoiceButton = ({
       const response = await api.get(`/pdf/${bill._id}`, {
         params: {
           type: docType,
-          copyType: copyType, 
+          copyType: copyType,
+          template,
         },
         responseType: "blob",
       });

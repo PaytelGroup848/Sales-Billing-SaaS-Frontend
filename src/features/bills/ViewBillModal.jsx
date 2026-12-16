@@ -18,6 +18,7 @@ import {
 import { DownloadInvoiceButton } from "./DownloadInvoiceButton";
 import api from "../../api/axios.js";
 import toast from "react-hot-toast";
+import { BILL_TEMPLATES, DEFAULT_BILL_TEMPLATE } from "../../utils/constants";
 
 const A4_WIDTH_PX = 794; // 210mm @ 96dpi
 const A4_HEIGHT_PX = 1123; // 297mm @ 96dpi
@@ -248,6 +249,9 @@ export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
   const [htmlMap, setHtmlMap] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  // Which template the currently-cached HTML was rendered for. When it differs
+  // from the selected template we show the skeleton instead of stale HTML.
+  const [htmlTemplate, setHtmlTemplate] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [scale, setScale] = useState(1);
   const [remarksOpen, setRemarksOpen] = useState(false);
@@ -257,6 +261,9 @@ export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
   // Copy state
   const [selectedCopies, setSelectedCopies] = useState(["Original"]);
   const [activeTab, setActiveTab] = useState("Original");
+
+  // Template override (defaults to the bill's saved template)
+  const [template, setTemplate] = useState(DEFAULT_BILL_TEMPLATE);
 
   // Download State
   const [downloading, setDownloading] = useState(false);
@@ -272,7 +279,11 @@ export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
     setRemarksOpen(false);
     setSelectedCopies(["Original"]);
     setActiveTab("Original");
-  }, [isOpen, billId]);
+    // Old bills without a template fall back to "tally".
+    setTemplate(bill?.template || DEFAULT_BILL_TEMPLATE);
+    // Force a fresh skeleton render on open (avoid stale HTML from a prior open).
+    setHtmlTemplate(null);
+  }, [isOpen, billId, bill?.template]);
 
   // Fetch HTML for all selected copies
   useEffect(() => {
@@ -284,7 +295,7 @@ export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
 
     const fetchHtml = async (copyType) => {
       const res = await api.get(`/pdf/${billId}/html`, {
-        params: { type: docType, copyType },
+        params: { type: docType, copyType, template },
         responseType: "text",
         transformResponse: [(data) => data],
       });
@@ -299,6 +310,7 @@ export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
           newMap[copy] = results[idx];
         });
         setHtmlMap((prev) => ({ ...prev, ...newMap }));
+        setHtmlTemplate(template);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -315,7 +327,7 @@ export const ViewBillModal = ({ isOpen, onClose, bill, userRole }) => {
     return () => {
       cancelled = true;
     };
-  }, [isOpen, billId, docType, reloadKey, selectedCopies]);
+  }, [isOpen, billId, docType, reloadKey, selectedCopies, template]);
 
   const handlePrint = useCallback(() => {
     const win = iframeRef.current?.contentWindow;
@@ -335,6 +347,7 @@ const handleWhatsAppShare = async () => {
 
     const res = await api.post(`/bills/${billId}/share-link`, {
       copyType: activeTab,
+      template,
     });
     const shareUrl = res.data.data.url;
     const companyName = bill.companySnapshot?.name || "CtrlBooks";
@@ -366,7 +379,7 @@ const handleWhatsAppShare = async () => {
     try {
       for (const copy of selectedCopies) {
         const res = await api.get(`/pdf/${billId}`, {
-          params: { type: docType, copyType: copy },
+          params: { type: docType, copyType: copy, template },
           responseType: "blob",
         });
 
@@ -415,7 +428,11 @@ const handleWhatsAppShare = async () => {
 
   const canDownload = userRole !== "sales";
   const activeHtml = htmlMap[activeTab] || "";
-  const ready = !loading && !error && !!activeHtml;
+  // Cached HTML belongs to a different template than the one selected => stale,
+  // so show the skeleton instead of the previous template's preview.
+  const stale = htmlTemplate !== template;
+  const loadingPreview = loading || stale;
+  const ready = !loadingPreview && !error && !!activeHtml;
 
   const toggleCopy = (copy) => {
     setSelectedCopies((prev) => {
@@ -548,25 +565,50 @@ const handleWhatsAppShare = async () => {
           ))}
         </div>
 
-        {/* Tab Switcher (Only shows for preview) */}
-        {selectedCopies.length > 1 && (
-          <div className="flex items-center rounded-lg bg-slate-200/60 p-1">
-            {selectedCopies.map((copy) => (
-              <button
-                key={copy}
-                type="button"
-                onClick={() => setActiveTab(copy)}
-                className={`px-3 py-1 text-xs font-semibold rounded-md transition-all ${
-                  activeTab === copy
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-500 hover:text-slate-700"
-                }`}
-              >
-                {copy}
-              </button>
-            ))}
+        <div className="flex items-center gap-3">
+          {/* Template selector — changing it refetches preview for all copies */}
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="invoice-template"
+              className="text-xs font-medium text-slate-500"
+            >
+              Template:
+            </label>
+            <select
+              id="invoice-template"
+              value={template}
+              onChange={(e) => setTemplate(e.target.value)}
+              disabled={loadingPreview}
+              className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-indigo-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {BILL_TEMPLATES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
           </div>
-        )}
+
+          {/* Tab Switcher (Only shows for preview) */}
+          {selectedCopies.length > 1 && (
+            <div className="flex items-center rounded-lg bg-slate-200/60 p-1">
+              {selectedCopies.map((copy) => (
+                <button
+                  key={copy}
+                  type="button"
+                  onClick={() => setActiveTab(copy)}
+                  className={`px-3 py-1 text-xs font-semibold rounded-md transition-all ${
+                    activeTab === copy
+                      ? "bg-white text-slate-900 shadow-sm"
+                      : "text-slate-500 hover:text-slate-700"
+                  }`}
+                >
+                  {copy}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Zoom toolbar */}
@@ -652,8 +694,8 @@ const handleWhatsAppShare = async () => {
       header={header}
       footer={footer}
     >
-      {loading && <PaperSkeleton />}
-      {!loading && error && (
+      {loadingPreview && <PaperSkeleton />}
+      {!loadingPreview && error && (
         <ErrorState
           message={error}
           onRetry={() => setReloadKey((k) => k + 1)}

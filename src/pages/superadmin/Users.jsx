@@ -9,6 +9,7 @@ import {
   Clock, // ✅ Add this
   ArrowRightLeft,
   KeyRound,
+  UserPlus,
 } from "lucide-react";
 import { Layout } from "../../components/layout/Layout";
 import { Button } from "../../components/ui/Button";
@@ -22,6 +23,7 @@ import { Input } from "../../components/ui/Input";
 import { ConfirmDialog } from "../../components/shared/ConfirmDialog";
 import { ScheduleModal } from "../../components/schedule/ScheduleModal"; // ✅ Add this
 import { TransferDataModal } from "../../features/users/TransferDataModal.jsx";
+import { BuyExtraUsersModal } from "../../features/users/BuyExtraUsersModal.jsx";
 import {
   getUsers,
   createUser,
@@ -32,6 +34,7 @@ import {
 } from "../../api/users.api";
 import { usePagination } from "../../hooks/usePagination";
 import { useDebounce } from "../../hooks/useDebounce";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { formatDate } from "../../utils/formatters";
 import { ROLE_LABELS } from "../../utils/constants";
 import toast from "react-hot-toast";
@@ -277,17 +280,25 @@ export const Users = () => {
   const [transferUser, setTransferUser] = useState(null);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [passwordUser, setPasswordUser] = useState(null);
+  const [isBuyUsersOpen, setIsBuyUsersOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("");
   const debouncedSearch = useDebounce(search);
   const { page, setPage } = usePagination();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   const { data, isLoading } = useQuery({
     queryKey: ["users", { page, search: debouncedSearch, role }],
     queryFn: () => getUsers({ page, search: debouncedSearch, role }),
     placeholderData: (previousData) => previousData,
   });
+
+  // Plan limit: active members vs the owner's total seats (plan + extra users).
+  const memberCount = data?.memberCount ?? 0;
+  const extraUsers = user?.extraUsers ?? 0;
+  const totalSeats = (user?.maxUsers ?? 0) + extraUsers;
+  const isLimitReached = totalSeats > 0 && memberCount >= totalSeats;
 
   const toggleMutation = useMutation({
     mutationFn: (id) => toggleUserStatus(id),
@@ -436,10 +447,47 @@ export const Users = () => {
               className="w-full md:w-48"
             />
           </div>
-          <Button onClick={() => setIsCreateModalOpen(true)}>
-            <Plus className="w-4 h-4" />
-            Create Team Members
-          </Button>
+          <div className="flex flex-col items-stretch gap-2 md:items-end">
+            <p className="text-xs font-medium text-gray-500">
+              Seats used:{" "}
+              <span className="font-semibold text-gray-800">
+                {memberCount}
+              </span>{" "}
+              / {totalSeats}
+              {extraUsers > 0 && (
+                <span className="text-indigo-600">
+                  {" "}
+                  (incl. {extraUsers} extra)
+                </span>
+              )}
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => setIsBuyUsersOpen(true)}
+              >
+                <UserPlus className="w-4 h-4" />
+                Buy Extra Users
+              </Button>
+              <div className="relative group">
+                <Button
+                  onClick={() => setIsCreateModalOpen(true)}
+                  disabled={isLimitReached}
+                  title={
+                    isLimitReached ? "Upgrade plan to add more users." : ""
+                  }
+                >
+                  <Plus className="w-4 h-4" />
+                  Create Team Members
+                </Button>
+                {isLimitReached && (
+                  <span className="pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+                    Upgrade plan to add more users.
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="p-6">
@@ -498,6 +546,11 @@ export const Users = () => {
           setPasswordUser(null);
         }}
         user={passwordUser}
+      />
+
+      <BuyExtraUsersModal
+        isOpen={isBuyUsersOpen}
+        onClose={() => setIsBuyUsersOpen(false)}
       />
 
       <ConfirmDialog

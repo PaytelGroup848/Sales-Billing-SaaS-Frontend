@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Mail,
   Lock,
@@ -139,6 +139,16 @@ export const Login = () => {
               </div>
             </div>
 
+            {/* Forgot password */}
+            <div className="flex justify-end">
+              <Link
+                to="/forgot-password"
+                className="text-sm font-medium text-indigo-600 hover:text-indigo-800"
+              >
+                Forgot password?
+              </Link>
+            </div>
+
             {/* Submit */}
             <button
               type="submit"
@@ -155,6 +165,16 @@ export const Login = () => {
               )}
             </button>
           </form>
+
+          <p className="mt-5 text-center text-sm text-slate-600">
+            Don&apos;t have an account?{" "}
+            <Link
+              to="/signup"
+              className="font-semibold text-indigo-600 hover:text-indigo-800"
+            >
+              Create one
+            </Link>
+          </p>
 
           {/* Need help */}
           <div className="mt-6 flex items-center gap-3 text-sm text-slate-600">

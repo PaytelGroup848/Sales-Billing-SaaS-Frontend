@@ -25,7 +25,12 @@ import {
   searchHsn,
 } from "../../api/items.api";
 import { createBill } from "../../api/bills.api";
-import { GST_TYPES, resolveGstType } from "../../utils/constants";
+import {
+  GST_TYPES,
+  resolveGstType,
+  BILL_TEMPLATES,
+  DEFAULT_BILL_TEMPLATE,
+} from "../../utils/constants";
 import { UNITS } from "../../utils/units";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useDebounce } from "../../hooks/useDebounce";
@@ -724,6 +729,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
   const [billingDate, setBillingDate] = useState(todayStr());
   const [renewalDate, setRenewalDate] = useState("");
   const [gstType, setGstType] = useState("igst");
+  const [template, setTemplate] = useState(DEFAULT_BILL_TEMPLATE);
 
   const [lines, setLines] = useState([]);
   const [remark, setRemark] = useState("");
@@ -828,6 +834,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
     setBillingDate(todayStr());
     setRenewalDate("");
     setGstType("igst");
+    setTemplate(DEFAULT_BILL_TEMPLATE);
     setLines([makeRow()]);
     setRemark("");
 
@@ -983,6 +990,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
         billingDate: base.billingDate,
         renewalDate: base.renewalDate,
         remark: base.remark,
+        template: base.template,
         ...base.advanced,
       });
     },
@@ -1150,6 +1158,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
         billingDate,
         renewalDate: renewalDate || undefined,
         remark,
+        template,
         advanced,
       },
     });
@@ -1365,6 +1374,12 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                     type="date"
                     value={renewalDate}
                     onChange={(e) => setRenewalDate(e.target.value)}
+                  />
+                  <Select
+                    label="Invoice Template"
+                    options={BILL_TEMPLATES}
+                    value={template}
+                    onChange={(e) => setTemplate(e.target.value)}
                   />
                 </div>
               </div>
