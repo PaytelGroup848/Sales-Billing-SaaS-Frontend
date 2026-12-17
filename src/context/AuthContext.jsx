@@ -30,7 +30,6 @@ export const AuthProvider = ({ children }) => {
     setIsLoading(false);
   }, []);
 
-  // Persist an authenticated session (token + user).
   const setSession = (data) => {
     setUser(data.user);
     setToken(data.token);
@@ -44,7 +43,7 @@ export const AuthProvider = ({ children }) => {
     return data;
   };
 
-  // Update the cached user (e.g. after a plan upgrade) and persist it.
+
   const updateUser = (nextUser) => {
     setUser(nextUser);
     localStorage.setItem("user", JSON.stringify(nextUser));
