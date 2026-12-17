@@ -15,10 +15,11 @@ export const AuthProvider = ({ children }) => {
     if (storedToken && storedUser && storedUser !== "undefined") {
       try {
         const parsedUser = JSON.parse(storedUser);
+
         setToken(storedToken);
         setUser(parsedUser);
       } catch (error) {
-        console.error("AuthContext - JSON parse error:", error);
+        console.error("AuthContext JSON parse error:", error);
         localStorage.removeItem("token");
         localStorage.removeItem("user");
       }
@@ -31,18 +32,31 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const setSession = (data) => {
-    setUser(data.user);
-    setToken(data.token);
+    if (!data?.token || !data?.user) {
+      throw new Error("Invalid login response from server");
+    }
+
     localStorage.setItem("token", data.token);
     localStorage.setItem("user", JSON.stringify(data.user));
+
+    setToken(data.token);
+    setUser(data.user);
   };
 
   const login = async (email, password) => {
-    const data = await loginApi({ email, password });
-    setSession(data);
-    return data;
-  };
+    try {
+      const data = await loginApi({
+        email: email.trim(),
+        password,
+      });
 
+      setSession(data);
+      return data;
+    } catch (error) {
+      // Failed login must not reload or redirect the page.
+      throw error;
+    }
+  };
 
   const updateUser = (nextUser) => {
     setUser(nextUser);
@@ -52,13 +66,22 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     setUser(null);
     setToken(null);
+
     localStorage.removeItem("token");
     localStorage.removeItem("user");
   };
 
   return (
     <AuthContext.Provider
-      value={{ user, token, login, logout, isLoading, setSession, updateUser }}
+      value={{
+        user,
+        token,
+        login,
+        logout,
+        isLoading,
+        setSession,
+        updateUser,
+      }}
     >
       {children}
     </AuthContext.Provider>
