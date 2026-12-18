@@ -22,10 +22,8 @@ import {
 } from "lucide-react";
 import { Layout } from "../../components/layout/Layout";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { getUsers } from "../../api/users.api";
-import { getClients, getClientsWithoutBills } from "../../api/clients.api";
-import { getBills, getBillStats } from "../../api/bills.api";
-import { getRevenueStats, getRevenueByMonth } from "../../api/revenue.api";
+import { getClientsWithoutBills } from "../../api/clients.api";
+import { getBillStats } from "../../api/bills.api";
 import { Spinner } from "../../components/ui/Spinner";
 
 /* ------------------------------ Helpers ------------------------------ */
@@ -56,7 +54,7 @@ const QUICK_ACTIONS = [
   },
   {
     label: "Create Proforma",
-    hint: "Quotation / draft",
+    hint: "Create Quotation",
     to: "/admin/proforma-invoice",
     icon: ScrollText,
     soft: "bg-violet-50 text-violet-600",
@@ -116,20 +114,21 @@ const StatCard = ({
   icon: Icon,
   label,
   value,
-  color = "indigo",
+  color = "slate",
   subtext = null,
   onClick,
 }) => {
   const colorClasses = {
-    indigo: "bg-indigo-50 text-indigo-600",
+    slate: "bg-slate-100 text-slate-600",
     blue: "bg-sky-50 text-sky-600",
-    green: "bg-emerald-50 text-emerald-600",
-    yellow: "bg-amber-50 text-amber-600",
+    emerald: "bg-emerald-50 text-emerald-600",
+    indigo: "bg-indigo-50 text-indigo-600",
+    violet: "bg-violet-50 text-violet-600",
+    green: "bg-green-50 text-green-600",
+    amber: "bg-amber-50 text-amber-600",
     orange: "bg-orange-50 text-orange-600",
-    purple: "bg-violet-50 text-violet-600",
-    pink: "bg-pink-50 text-pink-600",
+    rose: "bg-rose-50 text-rose-600",
     teal: "bg-teal-50 text-teal-600",
-    red: "bg-rose-50 text-rose-600",
   };
 
   const Wrapper = onClick ? "button" : "div";
@@ -146,7 +145,9 @@ const StatCard = ({
     >
       <div className="flex items-center gap-4">
         <div
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${colorClasses[color]} transition-transform duration-300 ${
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
+            colorClasses[color] || colorClasses.slate
+          } transition-transform duration-300 ${
             onClick ? "group-hover:scale-105" : ""
           }`}
         >
@@ -232,48 +233,18 @@ export const SuperAdminDashboard = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const { data: usersData, isLoading: usersLoading } = useQuery({
-    queryKey: ["users"],
-    queryFn: () => getUsers({ limit: 100 }),
-  });
-
-  const { data: clientsData, isLoading: clientsLoading } = useQuery({
-    queryKey: ["clients"],
-    queryFn: () => getClients({ limit: 100 }),
-  });
-
-  const { data: billsData, isLoading: billsLoading } = useQuery({
-    queryKey: ["bills"],
-    queryFn: () => getBills({ limit: 100 }),
-  });
+  const { data: clientsWithoutBillsData, isLoading: clientsWithoutBillsLoading } =
+    useQuery({
+      queryKey: ["clientsWithoutBills"],
+      queryFn: getClientsWithoutBills,
+    });
 
   const { data: billStatsData, isLoading: billStatsLoading } = useQuery({
     queryKey: ["billStats"],
     queryFn: getBillStats,
   });
 
-  const { data: revenueData, isLoading: revenueLoading } = useQuery({
-    queryKey: ["revenueStats"],
-    queryFn: getRevenueStats,
-  });
-
-  const { isLoading: monthlyLoading } = useQuery({
-    queryKey: ["revenueByMonth"],
-    queryFn: () => getRevenueByMonth(6),
-  });
-
-  const { data: clientsWithoutBillsData } = useQuery({
-    queryKey: ["clientsWithoutBills"],
-    queryFn: getClientsWithoutBills,
-  });
-
-  const isLoading =
-    usersLoading ||
-    clientsLoading ||
-    billsLoading ||
-    billStatsLoading ||
-    revenueLoading ||
-    monthlyLoading;
+  const isLoading = clientsWithoutBillsLoading || billStatsLoading;
 
   if (isLoading) {
     return (
@@ -284,15 +255,24 @@ export const SuperAdminDashboard = () => {
       </Layout>
     );
   }
-
+  {
+    console.log("this is my invoice data", billStatsData);
+  }
   const approvedBills = billStatsData?.approved || 0;
   const pendingBills = billStatsData?.pending_approval || 0;
   const correctionBills = billStatsData?.correction || 0;
+  const totalBills = billStatsData?.total || 0;
+  const ProformaInvoice = billStatsData?.draft || 0;
 
-  const revenue = revenueData?.data || {};
+  const revenue = billStatsData?.revenue || {};
   const growth = revenue.growth || {};
   const hasGrowth =
     growth.percentage !== undefined && growth.percentage !== null;
+
+  const summary = clientsWithoutBillsData?.data?.summary || {};
+  const teamMembers = summary.teamMembers || 0;
+  const totalParties = summary.totalClients || 0;
+  const partiesWithoutBills = summary.clientsWithoutBills || 0;
 
   const goCreate = (to) => navigate(to, { state: { openCreate: true } });
 
@@ -333,7 +313,7 @@ export const SuperAdminDashboard = () => {
           <RevenueCard
             title="Overall Total Revenue"
             amount={revenue.overall?.formatted || "0"}
-            count={billsData?.total || 0}
+            count={totalBills}
             icon={DollarSign}
             theme={{
               bg: "bg-indigo-50/80",
@@ -392,39 +372,49 @@ export const SuperAdminDashboard = () => {
         </section>
 
         {/* Overview stats */}
+
         <section>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3 lg:grid-cols-4">
             <StatCard
               icon={Users}
               label="Team Members"
-              value={usersData?.total || 0}
+              value={teamMembers}
               color="blue"
               onClick={() => navigate("/admin/users")}
             />
+
             <StatCard
-              icon={LayoutDashboard}
+              icon={UserPlus}
               label="Total Parties"
-              value={clientsData?.total || 0}
-              color="indigo"
+              value={totalParties}
+              color="emerald"
               onClick={() => navigate("/admin/clients")}
             />
+
             <StatCard
               icon={AlertTriangle}
               label="Parties Without Bills"
-              value={
-                clientsWithoutBillsData?.data?.summary?.clientsWithoutBills || 0
-              }
-              color="red"
-              subtext={`${clientsWithoutBillsData?.data?.summary?.percentageWithoutBills || 0}% of total`}
+              value={partiesWithoutBills}
+              color="rose"
               onClick={() => navigate("/admin/clients-without-bills")}
             />
+
             <StatCard
               icon={FileText}
               label="Total Bills"
-              value={billsData?.total || 0}
+              value={totalBills}
               color="indigo"
               onClick={() => navigate("/admin/bills")}
             />
+
+            <StatCard
+              icon={ScrollText}
+              label="Proforma Invoice"
+              value={ProformaInvoice}
+              color="violet"
+              onClick={() => navigate("/admin/proforma-invoice")}
+            />
+
             <StatCard
               icon={CheckCircle}
               label="Approved Bills"
@@ -432,13 +422,15 @@ export const SuperAdminDashboard = () => {
               color="green"
               onClick={() => navigate("/admin/bills")}
             />
+
             <StatCard
               icon={Clock}
               label="Pending Approval"
               value={pendingBills}
-              color="yellow"
+              color="amber"
               onClick={() => navigate("/admin/bills")}
             />
+
             <StatCard
               icon={AlertCircle}
               label="Correction Bills"

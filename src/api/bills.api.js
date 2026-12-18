@@ -17,6 +17,8 @@ export const submitBill = (id) =>
   api.post(`/bills/${id}/submit`).then((r) => r.data.data);
 export const approveBill = (id, data) =>
   api.post(`/bills/${id}/approve`, data).then((r) => r.data.data);
+export const markBillAsPaid = (id) =>
+  api.post(`/bills/${id}/mark-paid`).then((r) => r.data.data);
 export const sendForCorrection = (id, data) =>
   api.post(`/bills/${id}/send-for-correction`, data).then((r) => r.data.data);
 export const sendBillEmail = (id) =>

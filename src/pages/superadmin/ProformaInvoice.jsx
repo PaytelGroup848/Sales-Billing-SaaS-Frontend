@@ -8,6 +8,8 @@ import {
   Calendar,
   X,
   FileSpreadsheet,
+  Plus,
+  CheckCircle2,
 } from "lucide-react";
 import { Layout } from "../../components/layout/Layout";
 import { Button } from "../../components/ui/Button";
@@ -20,8 +22,14 @@ import { Input } from "../../components/ui/Input";
 import { ConfirmDialog } from "../../components/shared/ConfirmDialog";
 import { ViewBillModal } from "../../features/bills/ViewBillModal";
 import { EditBillModal } from "../../features/bills/EditBillModal";
+import { CreateBillModal } from "../../features/bills/CreateBillModal";
 import { RemarkButton } from "../../features/bills/RemarkButton";
-import { getBills, deleteBill, exportBillsExcel } from "../../api/bills.api";
+import {
+  getBills,
+  deleteBill,
+  exportBillsExcel,
+  markBillAsPaid,
+} from "../../api/bills.api";
 import { usePagination } from "../../hooks/usePagination";
 import { useDebounce } from "../../hooks/useDebounce";
 import { useCompany } from "../../hooks/useCompany";
@@ -41,11 +49,13 @@ export const ProformaInvoice = () => {
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [isCreateProformaModalOpen, setIsCreateProformaModalOpen] =
+    useState(false);
   const [viewingBill, setViewingBill] = useState(null);
   const [editingBill, setEditingBill] = useState(null);
   const [deletingBill, setDeletingBill] = useState(null);
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("draft");
+  const [status, setStatus] = useState("");
   const [service, setService] = useState("");
   const [salesPerson, setSalesPerson] = useState("");
   const [salesPersons, setSalesPersons] = useState([]);
@@ -72,6 +82,13 @@ export const ProformaInvoice = () => {
     setPage,
   ]);
 
+  // "" => all proformas, "draft" => unpaid proformas, "paid" => marked as paid
+  const billFilters = {
+    status: status === "draft" ? "draft" : undefined,
+    isProforma: status === "" ? true : undefined,
+    isPaid: status === "paid" ? true : undefined,
+  };
+
   const { data, isLoading } = useQuery({
     queryKey: [
       "bills",
@@ -91,7 +108,7 @@ export const ProformaInvoice = () => {
       getBills({
         page,
         search: debouncedSearch,
-        status,
+        ...billFilters,
         service,
         salesPerson,
         billingDateFilter:
@@ -135,9 +152,21 @@ export const ProformaInvoice = () => {
     },
   });
 
+  const markAsPaidMutation = useMutation({
+    mutationFn: (id) => markBillAsPaid(id),
+    onSuccess: () => {
+      toast.success("Invoice marked as paid successfully!");
+      queryClient.invalidateQueries({ queryKey: ["bills"] });
+    },
+    onError: (error) => {
+      toast.error(
+        error.response?.data?.message || "Failed to mark invoice as paid",
+      );
+    },
+  });
+
   const handleDownloadPdf = (billId) => {
-    const baseUrl =
-      import.meta.env.VITE_API_URL || "http://localhost:9000";
+    const baseUrl = import.meta.env.VITE_API_URL || "https://billings.ctrlbooks.com";
     window.open(`${baseUrl}/api/pdf/${billId}`, "_blank");
   };
 
@@ -203,7 +232,7 @@ export const ProformaInvoice = () => {
     {
       key: "status",
       label: "Status",
-      render: (row) => <Badge variant={row.status} />,
+      render: (row) => <Badge variant={row.isPaid ? "paid" : row.status} />,
     },
     {
       key: "createdBy",
@@ -271,6 +300,7 @@ export const ProformaInvoice = () => {
           >
             <Download className="w-4 h-4 text-green-500" />
           </Button>
+
           <RemarkButton bill={row} />
           <Button
             variant="ghost"
@@ -282,6 +312,19 @@ export const ProformaInvoice = () => {
           >
             <Trash2 className="w-4 h-4 text-red-500" />
           </Button>
+          {!row.isPaid && row.status === "draft" && (
+            <Button
+              variant="ghost"
+              size="sm"
+              title="Mark as Paid"
+              onClick={() => markAsPaidMutation.mutate(row._id)}
+              disabled={markAsPaidMutation.isPending}
+              className="gap-2 border border-emerald-300 bg-emerald-50 px-3 font-medium text-emerald-700 transition-colors hover:bg-emerald-400 hover:text-emerald-800"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              <span>Mark As Paid</span>
+            </Button>
+          )}
         </div>
       ),
     },
@@ -300,18 +343,16 @@ export const ProformaInvoice = () => {
                 />
               </div>
 
-              {/* <Select
+              <Select
                 options={[
-                  { value: "", label: "All Statuses" },
-                  { value: "draft", label: "Draft" },
-                  { value: "pending_approval", label: "Pending Approval" },
-                  { value: "approved", label: "Approved" },
-                  { value: "correction", label: "Correction" },
+                  { value: "", label: "All Proforma" },
+                  { value: "draft", label: "Proforma (Unpaid)" },
+                  { value: "paid", label: "Marked as Paid" },
                 ]}
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
                 className="w-full sm:w-48"
-              /> */}
+              />
 
               <Select
                 options={[
@@ -325,6 +366,13 @@ export const ProformaInvoice = () => {
                 onChange={(e) => setSalesPerson(e.target.value)}
                 className="w-full sm:w-56"
               />
+
+              <div className="flex items-center gap-3 shrink-0">
+                <Button onClick={() => setIsCreateProformaModalOpen(true)}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create Proforma
+                </Button>
+              </div>
             </div>
 
             {/* Custom Billing Dates */}
@@ -380,6 +428,12 @@ export const ProformaInvoice = () => {
           )}
         </div>
       </div>
+
+      <CreateBillModal
+        isOpen={isCreateProformaModalOpen}
+        onClose={() => setIsCreateProformaModalOpen(false)}
+        isProforma
+      />
 
       <ViewBillModal
         isOpen={isViewModalOpen}

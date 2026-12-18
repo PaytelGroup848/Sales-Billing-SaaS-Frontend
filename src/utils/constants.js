@@ -214,6 +214,7 @@ export const STATUS_COLORS = {
   pending_approval: "bg-yellow-100 text-yellow-700",
   approved: "bg-green-100 text-green-700",
   correction: "bg-orange-100 text-orange-700",
+  paid: "bg-emerald-100 text-emerald-700",
   orange: "bg-orange-100 text-orange-700",
   blue: "bg-blue-100 text-blue-700",
   indigo: "bg-indigo-100 text-indigo-700",
@@ -224,4 +225,5 @@ export const STATUS_LABELS = {
   pending_approval: "Pending Approval",
   approved: "Approved",
   correction: "Correction",
+  paid: "Marked as Paid",
 };

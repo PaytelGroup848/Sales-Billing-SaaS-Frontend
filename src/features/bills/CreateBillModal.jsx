@@ -712,7 +712,7 @@ const AdvancedSection = ({
 
 /* ------------------------------ Create Bill ------------------------------ */
 
-export const CreateBillModal = ({ isOpen, onClose }) => {
+export const CreateBillModal = ({ isOpen, onClose, isProforma = false }) => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const canManageItems = user?.role === "superadmin" || user?.role === "sales";
@@ -991,11 +991,12 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
         renewalDate: base.renewalDate,
         remark: base.remark,
         template: base.template,
+        isProforma,
         ...base.advanced,
       });
     },
     onSuccess: () => {
-      toast.success("Bill created successfully!");
+      toast.success(isProforma ? "Proforma invoice created successfully!" : "Bill created successfully!");
       queryClient.invalidateQueries({ queryKey: ["bills"] });
       queryClient.invalidateQueries({ queryKey: ["items"] });
       queryClient.invalidateQueries({ queryKey: ["clients"] });
@@ -1187,7 +1188,7 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
     <ModalShell
       isOpen={isOpen}
       onClose={onClose}
-      title="Create Bill"
+      title={isProforma ? "Create Proforma Invoice" : "Create Bill"}
       closeOnEsc={!isFieldsModalOpen}
     >
       <>
@@ -1800,7 +1801,11 @@ export const CreateBillModal = ({ isOpen, onClose }) => {
                 Cancel
               </Button>
               <Button type="submit" disabled={mutation.isPending}>
-                {mutation.isPending ? "Creating..." : "Create Bill"}
+                {mutation.isPending
+                  ? "Creating..."
+                  : isProforma
+                    ? "Create Proforma"
+                    : "Create Bill"}
               </Button>
             </div>
           </div>
