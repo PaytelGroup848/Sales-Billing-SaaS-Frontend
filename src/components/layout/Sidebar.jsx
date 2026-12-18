@@ -65,7 +65,6 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
     };
   }, [user?.role]);
 
-  // Navigation items based on user role
   const getNavItems = () => {
     if (user?.role === "superadmin") {
       return [

@@ -2,10 +2,10 @@ import axios from "axios";
 
 const api = axios.create({
   // Production
-  baseURL: "https://billings.ctrlbooks.com/api",
+  // baseURL: "https://billings.ctrlbooks.com/api",
 
   // Development
-  // baseURL: "http://localhost:9000/api",
+  baseURL: "http://localhost:9000/api",
 });
 
 api.interceptors.request.use(
