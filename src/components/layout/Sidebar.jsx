@@ -111,7 +111,7 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
         {
           to: "/billing-renewal",
           icon: CloudSync,
-          label: "Upcoming Renewal",
+          label: "Due & Renewals",
         },
         {
           to: "/lost-clients",
@@ -141,7 +141,7 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
         {
           to: "/sales/billing-renewal",
           icon: CloudSync,
-          label: "Upcoming Renewal",
+          label: "Due & Renewals",
         },
         {
           to: "/lost-clients",
@@ -171,7 +171,7 @@ export const Sidebar = ({ isOpen, isCollapsed, onClose }) => {
         {
           to: "/billing-renewal",
           icon: CloudSync,
-          label: "Upcoming Renewal",
+          label: "Due & Renewals",
         },
         {
           to: "/lost-clients",
