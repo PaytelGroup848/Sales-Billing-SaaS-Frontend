@@ -31,3 +31,13 @@ export const getClientBillStatus = async (clientId) => {
     throw error;
   }
 };
+
+/* Bulk upload (Excel/CSV) + downloadable template */
+export const bulkUploadClients = (file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  return api.post("/clients/bulk-upload", formData).then((r) => r.data);
+};
+
+export const downloadClientsTemplate = () =>
+  api.get("/clients/bulk-template", { responseType: "blob" });

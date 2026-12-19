@@ -26,3 +26,13 @@ export const searchHsn = async (q) => {
   const res = await api.get("/hsn/search", { params: { q } });
   return res.data.data;
 };
+
+/* Bulk upload (Excel/CSV) + downloadable template */
+export const bulkUploadItems = (file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  return api.post("/items/bulk-upload", formData).then((r) => r.data);
+};
+
+export const downloadItemsTemplate = () =>
+  api.get("/items/bulk-template", { responseType: "blob" });

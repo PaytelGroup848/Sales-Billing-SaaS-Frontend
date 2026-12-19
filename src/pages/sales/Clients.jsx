@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Plus, Edit, Eye } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, Edit, Eye, Upload } from "lucide-react";
 import { Layout } from "../../components/layout/Layout";
 import { Button } from "../../components/ui/Button";
 import { Table } from "../../components/ui/Table";
@@ -11,7 +11,12 @@ import { CreateClientModal } from "../../features/clients/CreateClientModal";
 import { EditClientModal } from "../../features/clients/EditClientModal";
 import { ViewClientModal } from "../../features/clients/ViewClientModal";
 import { PartySummaryCards } from "../../features/clients/PartySummaryCards";
-import { getClients } from "../../api/clients.api";
+import { BulkUploadModal } from "../../features/bulk-upload/BulkUploadModal";
+import {
+  getClients,
+  bulkUploadClients,
+  downloadClientsTemplate,
+} from "../../api/clients.api";
 import { usePagination } from "../../hooks/usePagination";
 import { useDebounce } from "../../hooks/useDebounce";
 import { Badge } from "../../components/ui/Badge";
@@ -20,6 +25,7 @@ export const Clients = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
   const [viewingClient, setViewingClient] = useState(null);
   const [search, setSearch] = useState("");
@@ -27,6 +33,7 @@ export const Clients = () => {
   const [partyType, setPartyType] = useState("");
   const debouncedSearch = useDebounce(search);
   const { page, setPage } = usePagination();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     setPage(1);
@@ -112,6 +119,10 @@ export const Clients = () => {
               className="w-full sm:w-48"
             />
           </div>
+          <Button variant="secondary" onClick={() => setIsBulkUploadOpen(true)}>
+            <Upload className="w-4 h-4" />
+            Bulk Upload
+          </Button>
           <Button onClick={() => setIsCreateModalOpen(true)}>
             <Plus className="w-4 h-4" />
             Create Party
@@ -149,6 +160,19 @@ export const Clients = () => {
           setViewingClient(null);
         }}
         client={viewingClient}
+      />
+
+      <BulkUploadModal
+        isOpen={isBulkUploadOpen}
+        onClose={() => setIsBulkUploadOpen(false)}
+        title="Bulk Upload Parties"
+        description="Upload an Excel (.xlsx, .xls) or CSV (.csv) file to add parties in bulk (maximum 100 records per upload)."
+        templateFileName="Parties_Bulk_Upload_Template.xlsx"
+        onDownloadTemplate={downloadClientsTemplate}
+        uploadFn={bulkUploadClients}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["clients"] });
+        }}
       />
     </Layout>
   );

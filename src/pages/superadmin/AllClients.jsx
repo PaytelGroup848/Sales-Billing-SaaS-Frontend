@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Edit, Trash2, FileText, Eye } from "lucide-react";
+import { Plus, Edit, Trash2, FileText, Eye, Upload } from "lucide-react";
 import { Layout } from "../../components/layout/Layout";
 import { Button } from "../../components/ui/Button";
 import { Table } from "../../components/ui/Table";
@@ -13,7 +13,13 @@ import { EditClientModal } from "../../features/clients/EditClientModal";
 import { ClientInvoicesModal } from "../../features/clients/ClientInvoicesModal";
 import { ViewClientModal } from "../../features/clients/ViewClientModal";
 import { PartySummaryCards } from "../../features/clients/PartySummaryCards";
-import { getClients, deleteClient } from "../../api/clients.api";
+import { BulkUploadModal } from "../../features/bulk-upload/BulkUploadModal";
+import {
+  getClients,
+  deleteClient,
+  bulkUploadClients,
+  downloadClientsTemplate,
+} from "../../api/clients.api";
 import { usePagination } from "../../hooks/usePagination";
 import { useDebounce } from "../../hooks/useDebounce";
 import { formatDate } from "../../utils/formatters";
@@ -25,6 +31,7 @@ export const AllClients = () => {
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isInvoicesModalOpen, setIsInvoicesModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
   const [invoicesClient, setInvoicesClient] = useState(null);
   const [viewingClient, setViewingClient] = useState(null);
@@ -206,6 +213,10 @@ export const AllClients = () => {
               className="w-full sm:w-56"
             />
           </div>
+          <Button variant="secondary" onClick={() => setIsBulkUploadOpen(true)}>
+            <Upload className="w-4 h-4" />
+            Bulk Upload
+          </Button>
           <Button onClick={() => setIsCreateModalOpen(true)}>
             <Plus className="w-4 h-4" />
             Create Party
@@ -272,6 +283,19 @@ export const AllClients = () => {
         message={`Are you sure you want to delete client "${deletingClient?.companyName || deletingClient?.representativeName}"?`}
         confirmText="Delete"
         isLoading={deleteMutation.isPending}
+      />
+
+      <BulkUploadModal
+        isOpen={isBulkUploadOpen}
+        onClose={() => setIsBulkUploadOpen(false)}
+        title="Bulk Upload Parties"
+        description="Upload an Excel (.xlsx, .xls) or CSV (.csv) file to add parties in bulk (maximum 100 records per upload)."
+        templateFileName="Parties_Bulk_Upload_Template.xlsx"
+        onDownloadTemplate={downloadClientsTemplate}
+        uploadFn={bulkUploadClients}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["clients"] });
+        }}
       />
     </Layout>
   );

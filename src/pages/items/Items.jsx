@@ -7,6 +7,7 @@ import {
   Eye,
   History,
   SlidersHorizontal,
+  Upload,
 } from "lucide-react";
 import { Layout } from "../../components/layout/Layout";
 import { Button } from "../../components/ui/Button";
@@ -18,7 +19,13 @@ import { ItemFormModal } from "../../features/items/ItemFormModal";
 import { ViewItemModal } from "../../features/items/ViewItemModal";
 import { ItemHistoryModal } from "../../features/items/ItemHistoryModal";
 import { ItemFieldsModal } from "../../features/items/ItemFieldsModal";
-import { getItems, deleteItem } from "../../api/items.api";
+import { BulkUploadModal } from "../../features/bulk-upload/BulkUploadModal";
+import {
+  getItems,
+  deleteItem,
+  bulkUploadItems,
+  downloadItemsTemplate,
+} from "../../api/items.api";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { usePagination } from "../../hooks/usePagination";
 import { useDebounce } from "../../hooks/useDebounce";
@@ -31,6 +38,7 @@ export const Items = () => {
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [isFieldsModalOpen, setIsFieldsModalOpen] = useState(false);
+  const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [viewingItem, setViewingItem] = useState(null);
@@ -155,6 +163,13 @@ export const Items = () => {
             <div className="flex items-center gap-3">
               <Button
                 variant="secondary"
+                onClick={() => setIsBulkUploadOpen(true)}
+              >
+                <Upload className="w-4 h-4" />
+                Bulk Upload
+              </Button>
+              <Button
+                variant="secondary"
                 onClick={() => setIsFieldsModalOpen(true)}
               >
                 <SlidersHorizontal className="w-4 h-4" />
@@ -215,6 +230,19 @@ export const Items = () => {
       <ItemFieldsModal
         isOpen={isFieldsModalOpen}
         onClose={() => setIsFieldsModalOpen(false)}
+      />
+
+      <BulkUploadModal
+        isOpen={isBulkUploadOpen}
+        onClose={() => setIsBulkUploadOpen(false)}
+        title="Bulk Upload Items"
+        description="Upload an Excel (.xlsx, .xls) or CSV (.csv) file to add items in bulk (maximum 100 records per upload)"
+        templateFileName="Items_Bulk_Upload_Template.xlsx"
+        onDownloadTemplate={downloadItemsTemplate}
+        uploadFn={bulkUploadItems}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["items"] });
+        }}
       />
 
       <ConfirmDialog
